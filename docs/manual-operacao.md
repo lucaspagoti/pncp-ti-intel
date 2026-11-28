@@ -136,6 +136,15 @@ do site mudou (ajuste `_LINK` em `fontes/proderj.py` e a fixture). Rodar à mão
 `SELECT id_ata, url FROM v_ata_proderj;` (url nula = não consta no site). Não apague
 `atas_vistas`: uma recarga forçada preserva a primeira observação e não cria novidades.
 
+**Documentos da contratação (ADR 0047).** A carga `pncp_arquivos` roda por último e consulta, em até
+20 minutos, as compras das atas vigentes ainda não consultadas, as que falharam e as consultadas há
+mais de 30 dias. Grava só metadados e publica tudo de uma vez no fim. Se falhar, os documentos
+anteriores ficam e o alerta diz "a lista de documentos do PNCP não atualizou hoje"; a noite seguinte
+retoma sozinha. `contrato` quer dizer que a API mudou de formato (ajuste `extrair_arquivos` e a fixture
+em `tests/fixtures/pncp_arquivos/`). Rodar à mão: `make ingest FONTE=pncp_arquivos ARGS=--validar`
+consulta 20 compras sem gravar; `ARGS="--minutos 90"` fecha um ciclo inteiro. Estado da fila:
+`SELECT status, count(*) FROM pncp_compras_consultadas GROUP BY 1;`.
+
 No SIGA, sucesso/`sem_mudanca` pode conviver com arquivo antigo: o alerta de 48h usa a
 geração de origem. Não altere `data_referencia` para silenciar. No ARP, uma falha recente
 alerta mesmo com snapshot anterior saudável. O Kuma Push existente alerta também quando

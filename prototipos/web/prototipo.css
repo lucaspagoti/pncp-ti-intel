@@ -295,6 +295,33 @@ details.espec p { padding-top: var(--s-2); }
 
 .nota-adesao { font-size: var(--fs-1); line-height: var(--lh-1); color: var(--ink-2); padding: 0 var(--s-5); }
 
+/* Documentos da contratação no PNCP (R7.1, ADR 0047): TR, ETP e Edital primeiro; os demais
+   recolhidos no mesmo `details` da especificação do item. */
+.documentos .secao-cab { flex-wrap: wrap; }
+.documentos .ver-pncp { display: inline-flex; align-items: center; gap: var(--s-1); margin-left: auto; min-height: var(--alvo);
+                        font-size: var(--fs-1); line-height: var(--lh-1); font-weight: var(--w-medium); border-radius: var(--r-control); }
+.docs { padding: 0 var(--s-3); }
+.docs li + li { border-top: var(--borda) solid var(--line); }
+.docs a { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-2); color: var(--ink); border-radius: var(--r-xs);
+          transition: background var(--dur-1) var(--ease); }
+.docs a:hover { background: var(--hover); color: var(--ink); }
+.docs a svg.ic { color: var(--ink-2); }
+.doc-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.doc-tipo { font-size: var(--fs-2); line-height: var(--lh-2); font-weight: var(--w-medium); }
+.doc-titulo { font-size: var(--fs-1); line-height: var(--lh-1); color: var(--ink-2); }
+.doc-data { flex: none; font-size: var(--fs-1); line-height: var(--lh-1); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.docs-outros { padding: 0 var(--s-5) var(--s-2); }
+.docs-outros .docs { padding: var(--s-2) 0 0; margin: 0 calc(var(--s-2) * -1); }
+.documentos > .docs:last-child { padding-bottom: var(--s-3); }
+.nota-docs { padding: var(--s-2) var(--s-5) var(--s-4); font-size: var(--fs-1); line-height: var(--lh-1); color: var(--ink-2); }
+@media (max-width: 600px) {
+  .documentos .ver-pncp { margin-left: 0; }
+  .doc-data { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .docs a { transition: none; }
+}
+
 .sobre { padding: var(--s-4) var(--s-5) 0; }
 .sobre h2 { font-size: var(--fs-1); line-height: var(--lh-1); font-weight: var(--w-medium); color: var(--ink-2); margin-bottom: var(--s-2); }
 .sobre dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-1) var(--s-4); font-size: var(--fs-1); line-height: var(--lh-1); }

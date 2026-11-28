@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_comum.html" import icone, marca, data_corte, situacao %}
+{% import "_documentos.html" as docs %}
 {% block titulo %}Ata {{ a.numero or '' }} · Portal de Atas de TI{% endblock %}
 {% block corpo %}
 {% set link = a.link_origem | url_segura %}
@@ -38,6 +39,8 @@
       {% if a.valor_total is not none %}<div><dt>Valor total registrado</dt><dd class="grande">{{ a.valor_total | brl }}</dd></div>{% endif %}
     </dl>
   </section>
+
+  {% if documentos is not none %}{{ docs.cartao(documentos) }}{% endif %}
 
   <section class="cartao itens" id="itens" aria-labelledby="t-itens">
     <div class="secao-cab"><h2 id="t-itens">Itens e preços</h2><span class="contagem">{{ itens | length | numero }} ite{{ 'm' if itens | length == 1 else 'ns' }}</span></div>

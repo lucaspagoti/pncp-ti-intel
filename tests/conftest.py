@@ -61,6 +61,7 @@ async def conn_ingest(nome_banco_teste: str):
     await conn.execute("DELETE FROM atas_vistas")
     await conn.execute("DELETE FROM digest_atas")
     await conn.execute("DELETE FROM notificacoes")
+    await conn.execute("DELETE FROM pncp_compras_consultadas")  # cascata: pncp_arquivos
     await conn.commit()
     yield conn
     await conn.close()

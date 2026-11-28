@@ -76,6 +76,11 @@ def _url_proderj(valor: str | None) -> str:
     return valor if valor and valor.startswith("https://www.rj.gov.br/proderj/") else ""
 
 
+def _url_pncp_arquivo(valor: str | None) -> str:
+    """Documento da contratação: só a API de arquivos do PNCP (ADR 0047)."""
+    return valor if valor and valor.startswith("https://pncp.gov.br/pncp-api/") else ""
+
+
 async def conexao(request: Request) -> AsyncIterator[psycopg.AsyncConnection]:
     async with request.app.state.pool.connection() as conn:
         yield conn
@@ -117,6 +122,7 @@ def criar_app(dsn: str | None = None) -> FastAPI:
         numero=_numero,
         url_segura=_url_segura,
         url_proderj=_url_proderj,
+        url_pncp_arquivo=_url_pncp_arquivo,
         preco_br=consultas.como_texto,
         dias_restantes=consultas.dias_restantes,
         marcar=termos.marcar,
@@ -217,6 +223,7 @@ def criar_app(dsn: str | None = None) -> FastAPI:
             "itens": await consultas.itens(conn, fonte, id_ata),
             "cargas": await consultas.cargas(conn),
             "proderj": await consultas.link_proderj(conn, fonte, id_ata),
+            "documentos": await consultas.documentos(conn, fonte, id_ata),
         }
         return templates.TemplateResponse(request, "ata.html", contexto)
 

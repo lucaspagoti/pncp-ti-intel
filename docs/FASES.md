@@ -229,15 +229,35 @@ Migração **0009**, seguinte à 0008; pode precisar renumeração na integraç�
 Claude. Testes de integração/restore real dependem de ambiente com Docker/Postgres
 acessíveis; não confundir testes simulados com demonstração do critério de aceite.
 
+## R7 · Documentos da contratação (TR, ETP e Edital)
+
+Retoma o uso nº 4 do PLANO. Duas etapas; a segunda só depois da medição da primeira (ADR 0047).
+
+**R7.1 — Lista de documentos na página da ata.**
+- `fontes/pncp_arquivos.py`: uma consulta por compra das atas vigentes do ARP e da busca PNCP à API de
+  arquivos do PNCP, pelo `PNCPClient` do `compras-mcp`. Só metadados (tipo, título, data, URL);
+  incremental, com orçamento de tempo (`--minutos`, padrão 20) e revisita a cada 30 dias.
+- Migração **0013**: `pncp_compra()`, `pncp_compras_consultadas`, `pncp_arquivos`, `v_ata_compra` e
+  `v_ata_arquivos` (só estas duas para o `web_reader`).
+- Web: cartão "Documentos da contratação" no detalhe, com TR, ETP e Edital primeiro e "Ver a
+  contratação no PNCP". Logo após o resumo (opção A do comparador, ADR 0047).
+- Carga diária: `pncp_arquivos` por último, sem nova tentativa no fim.
+- **Aceite:** numa ata qualquer do ARP ou da busca PNCP, chegar ao TR (ou ao Edital que o contém) em um
+  clique; relatório de medição em `evals/pncp_arquivos_<data>.md`.
+
+**R7.2 — TR dentro do Edital e busca no texto (a decidir).** Baixar Edital/TR/ETP com limites, abrir
+ZIP, extrair texto (sem OCR) e buscar por full-text no Postgres. Biblioteca de extração nova depende
+de autorização do Lucas; D3 e D4 seguem adiados.
+
 ## Backlog
 
 - [x] Normalização conservadora de unidades explícitas (licença/mês, usuário/ano, página
   impressa) em `v_ata_precos_ti`, sem inferir unidade de pacotes/franquias (ADR 0022).
-- Anexos e RAG (TR/ETP pelos links PNCP); retoma D3 e D4.
+- Anexos e RAG (TR/ETP pelos links PNCP); retoma D3 e D4. Virou a R7 (acima); RAG/D3/D4 seguem fora.
 - [x] Servidor MCP sobre as mesmas views (stdio, SQL fixo, `mcp_reader`, SDK oficial).
 - Outros sistemas estaduais com CSV próprio (BEC-SP, Compras MG...).
 - Renomear o pacote `pncp_ti` e o repositório.
 - [x] Manual de operação e runbook em `docs/manual-operacao.md` (antiga F7).
 
-Anexos/RAG, outros sistemas estaduais e renomeação não foram feitos: dependem da decisão
+RAG, outros sistemas estaduais e renomeação não foram feitos: dependem da decisão
 do Lucas. O pacote continua `pncp_ti`.

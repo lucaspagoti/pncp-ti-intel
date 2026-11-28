@@ -32,6 +32,7 @@ FONTES_CARGA = {
     "proderj": "a lista do PRODERJ",
     "compras_arp": "o Compras.gov.br",
     "pncp_busca": "a busca PNCP",
+    "pncp_arquivos": "a lista de documentos do PNCP",
 }
 _FORA_DO_PADRAO = "arquivo fora do padrão"
 _RESPOSTA_ESTRANHA = "resposta fora do padrão"
