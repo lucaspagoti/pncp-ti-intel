@@ -16,6 +16,12 @@ CVE-2026-32871
 CVE-2026-27124
 
 # --- Imagem oficial postgres:16 (não é código nosso) ---
+# 28/11/2026: re-pin do CI e do scripts/pg_descartavel.sh para sha256:ce811508… (postgres:16
+# mais novo). Ele já traz krb5 +deb13u2, zlib1g +deb13u1 e apt 3.0.4, então
+# saíram as entradas de apt (CVE-2026-109518) e zlib (CVE-2026-76844,
+# CVE-2026-85091). O docker-compose.yml (banco de produção) segue no digest antigo até o Lucas
+# decidir recriar o contêiner; o CI varre só a imagem do CI.
+#
 # 26 CVEs em `usr/local/bin/gosu` (binário Go vendorizado pela imagem oficial
 # do Postgres, usado só para trocar de usuário antes de iniciar o servidor).
 # Todas em crypto/tls, crypto/x509 e net/url do stdlib do Go — gosu não faz
@@ -26,7 +32,8 @@ CVE-2026-27124
 # o que naturalmente atualiza o gosu embutido.
 # 02/11/2026: CVE-2026-111943 (crypto/x509) entrou; o digest mais novo de
 # postgres:16 (sha256:5db6dac2…) traz o mesmo gosu (Go 1.24.6), então re-pinar
-# ainda não corrige. Revisitar no próximo re-pin.
+# ainda não corrige. 28/11/2026: o sha256:ce811508… também traz o gosu com Go 1.24.6.
+# Revisitar no próximo re-pin.
 CVE-2025-68121
 CVE-2025-61726
 CVE-2025-61729
@@ -54,22 +61,15 @@ CVE-2026-78669
 CVE-2026-97031
 CVE-2026-111943
 
-# 09/11/2026 — pacotes Debian da imagem pinada (sha256:ca0bd484…), HIGH com correção
-# no Debian, mas ainda sem imagem oficial postgres:16 que traga as duas:
-# - CVE-2026-109518: apt/libapt-pkg 3.0.3 (RCE no download de pacote). O apt não roda
-#   no contêiner em operação: nada instala pacote depois do build. O digest mais novo
-#   de postgres:16 (sha256:f9a7b9eb…, 05/11) já traz o apt 3.0.4.
-# - CVE-2026-76844 (ponteiro residual em gz_write após falha de write()) e CVE-2026-85091
-#   (heap overflow em gz_vacate): zlib1g 1.3.1-1+b1, corrigidas em +deb13u1. Nenhum digest de postgres:16 traz a correção. O Postgres só
-#   escuta em 127.0.0.1 (ADR 0008/0012) e as duas estão na escrita de arquivo gzip (API gz_*),
-#   que o servidor não usa no tráfego; o `make backup` (pg_dump -Fc) comprime o nosso
-#   próprio banco. Risco residual baixo, não nulo: o texto das atas é de terceiros.
-# Revisitar: no primeiro digest de postgres:16 com zlib1g >= 1:1.3.dfsg+really1.3.1-1+deb13u1,
-# re-pinar docker-compose.yml, CI e scripts/pg_descartavel.sh e remover as três linhas.
-# Prazo: 09/12/2026, mesmo sem imagem nova (aí reavaliar com o Lucas).
-CVE-2026-109518
-CVE-2026-76844
-CVE-2026-85091
+# CVE-2026-124851 (HIGH): zstd/libzstd1 1.5.7+dfsg-1, corrigida em +deb13u1, ainda sem imagem
+# postgres:16 que a traga. Vazamento de até 64 KiB de buffer interno quando o atacante envia
+# dados comprimidos em zstd e observa a saída descomprimida. Aqui nada descomprime zstd de
+# terceiros: o Postgres só escuta em 127.0.0.1 (ADR 0008/0012), não usamos wal_compression nem
+# compressão zstd no pg_dump (--format=custom usa gzip) e as fontes chegam como JSON/CSV.
+# Revisitar: no primeiro digest de postgres:16 com zstd >= 1.5.7+dfsg-1+deb13u1, re-pinar CI,
+# scripts/pg_descartavel.sh (e docker-compose.yml, com o Lucas) e remover a linha.
+# Prazo: 28/12/2026, mesmo sem imagem nova (aí reavaliar com o Lucas).
+CVE-2026-124851
 
 # /etc/ssl/private/ssl-cert-snakeoil.key — chave placeholder padrão do pacote
 # Debian `ssl-cert`, presente em toda imagem Debian/Postgres oficial. Não é
