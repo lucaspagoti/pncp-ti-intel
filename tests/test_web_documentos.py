@@ -122,3 +122,15 @@ async def test_lista_cortada_mostra_o_total_e_avisa(cliente, conn_ingest, docume
     html = bloco((await cliente.get("/ata/compras_arp/A2")).text)
     assert "250 documentos" in html
     assert "Mostramos 3 de 250 documentos" in html
+
+
+async def test_projeto_basico_ocupa_o_lugar_do_tr(cliente, conn_ingest, documentos):  # noqa: F811
+    """QA-R7-001: Projeto Básico faz o papel do TR; vem primeiro e não aciona a nota de ausência."""
+    await conn_ingest.execute(
+        "UPDATE pncp_arquivos SET tipo = 'Projeto Básico' "
+        "WHERE compra = '18715532000170-2024-175' AND sequencial = 3"
+    )
+    await conn_ingest.commit()
+    html = bloco((await cliente.get("/ata/compras_arp/A2")).text)
+    assert re.findall(r'<span class="doc-tipo">([^<]+)</span>', html)[0] == "Projeto Básico"
+    assert "anexo do Edital" not in html and "nem Edital" not in html
