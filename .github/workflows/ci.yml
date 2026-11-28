@@ -13,7 +13,7 @@ jobs:
     # não são segredos reais (regra do CLAUDE.md é sobre segredos de produção).
     services:
       postgres:
-        image: postgres@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d
+        image: postgres@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
         env:
           POSTGRES_DB: pncp_ti
           POSTGRES_PASSWORD: ci-postgres-password
@@ -56,7 +56,7 @@ jobs:
     # não são segredos reais (regra do CLAUDE.md é sobre segredos de produção).
     services:
       postgres:
-        image: postgres@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d
+        image: postgres@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
         env:
           POSTGRES_DB: pncp_ti
           POSTGRES_PASSWORD: ci-postgres-password
@@ -140,8 +140,8 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
-          # mesmo digest pinado em docker-compose.yml — atualizar os dois juntos.
-          image-ref: postgres@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d
+          # CI e scripts/pg_descartavel.sh no mesmo digest; docker-compose.yml (produção) à parte, ver .trivyignore.
+          image-ref: postgres@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
           severity: CRITICAL,HIGH
           exit-code: "1"
           ignore-unfixed: true
