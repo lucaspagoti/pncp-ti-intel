@@ -1,0 +1,43 @@
+{# Documentos da contratação no PNCP (R7.1, ADR 0047). Tipo, título e data são texto de terceiros:
+   só autoescape. Link só para a API de arquivos do PNCP (filtro `url_pncp_arquivo`). #}
+{% from "_comum.html" import icone %}
+
+{% macro linha(d) -%}
+{%- set url = d.url | url_pncp_arquivo %}
+{%- if url %}
+<li><a href="{{ url }}" target="_blank" rel="noopener noreferrer"><span class="doc-texto"><span class="doc-tipo">{{ d.tipo }}</span>{% if d.titulo and d.titulo != d.tipo %}<span class="doc-titulo">{{ d.titulo }}</span>{% endif %}</span>{% if d.publicado_em %}<span class="doc-data">{{ d.publicado_em | data }}</span>{% endif %}{{ icone('externo') }}<span class="so-leitor"> (abre em nova aba)</span></a></li>
+{%- endif %}
+{%- endmacro %}
+
+{% macro cartao(doc) -%}
+{%- set c = doc.compra %}
+<section class="cartao documentos" id="documentos" aria-labelledby="t-docs">
+  <div class="secao-cab">
+    <h2 id="t-docs">Documentos da contratação</h2>
+    {%- if c.consultada %}<span class="contagem">{{ doc.total | numero }} documento{{ '' if doc.total == 1 else 's' }}</span>{% endif %}
+    <a class="botao-texto ver-pncp" href="https://pncp.gov.br/app/editais/{{ c.cnpj }}/{{ c.ano }}/{{ c.sequencial }}" target="_blank" rel="noopener noreferrer">Ver a contratação no PNCP {{ icone('externo') }}</a>
+  </div>
+  {%- if not c.consultada %}
+  <p class="nota-docs">Ainda não consultamos os documentos desta contratação no PNCP. Atas novas levam alguns dias.</p>
+  {%- elif not doc.total %}
+  <p class="nota-docs">O órgão não publicou documentos desta contratação no PNCP.</p>
+  {%- else %}
+  {%- if doc.principais %}<ul class="docs">{% for d in doc.principais %}{{ linha(d) }}{% endfor %}</ul>{% endif %}
+  {%- if doc.outros %}
+  {%- if doc.principais %}
+  <details class="espec docs-outros"><summary><span class="ver">Ver mais {{ doc.outros | length | numero }} documento{{ '' if doc.outros | length == 1 else 's' }}</span><span class="ocultar-espec">Ocultar os demais documentos</span></summary><ul class="docs">{% for d in doc.outros %}{{ linha(d) }}{% endfor %}</ul></details>
+  {%- else %}
+  <ul class="docs">{% for d in doc.outros %}{{ linha(d) }}{% endfor %}</ul>
+  {%- endif %}
+  {%- endif %}
+  {%- if doc.cortados %}
+  <p class="nota-docs">Mostramos {{ (doc.total - doc.cortados) | numero }} de {{ doc.total | numero }} documentos. Os demais estão na contratação no PNCP.</p>
+  {%- endif %}
+  {%- if not doc.tem_tr and doc.tem_edital %}
+  <p class="nota-docs">Esta contratação não publicou o Termo de Referência à parte. Ele costuma vir como anexo do Edital.</p>
+  {%- elif not doc.tem_tr %}
+  <p class="nota-docs">Esta contratação não publicou Termo de Referência nem Edital no PNCP. Confira os documentos acima ou a contratação no PNCP.</p>
+  {%- endif %}
+  {%- endif %}
+</section>
+{%- endmacro %}

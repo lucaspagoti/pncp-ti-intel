@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Carga diária (ADR 0017, 0020 e 0042): SIGA RJ, links do PRODERJ, Compras ARP e busca PNCP, cada
-# uma independente da outra.
+# Carga diária (ADR 0017, 0020, 0042 e 0047): SIGA RJ, links do PRODERJ, Compras ARP, busca PNCP e
+# documentos das contratações no PNCP, cada uma independente da outra. Os documentos vêm por último:
+# a fila sai das atas vigentes que as outras acabaram de publicar.
 # SIGA, PRODERJ e busca PNCP que falham por instabilidade (saída 1) ganham uma nova tentativa depois de
 # uma espera, se houver folga até o TimeoutStartSec=5h da unit (ADR 0037). O ARP não: leva mais
-# de 2 h e repeti-lo estouraria a unit. Saída 2 é erro determinístico (dado ou contrato da
+# de 2 h e repeti-lo estouraria a unit. Os documentos também não: a carga é incremental e a noite
+# seguinte retoma de onde parou. Saída 2 é erro determinístico (dado ou contrato da
 # API): precisa de gente, não de nova tentativa.
 # Só avisa o Uptime Kuma (KUMA_PUSH_URL no .env, opcional) quando todas deram certo.
 set -uo pipefail
@@ -20,10 +22,10 @@ rodar() {
 
 status=0
 instaveis=()
-for fonte in siga proderj arp pncp_busca; do
+for fonte in siga proderj arp pncp_busca pncp_arquivos; do
     rodar "$fonte"
     saida=$?
-    if [ "$saida" -eq 1 ] && [ "$fonte" != arp ]; then
+    if [ "$saida" -eq 1 ] && [ "$fonte" != arp ] && [ "$fonte" != pncp_arquivos ]; then
         echo "aviso: carga $fonte falhou (saída 1); nova tentativa no fim" >&2
         instaveis+=("$fonte")
     elif [ "$saida" -ne 0 ]; then

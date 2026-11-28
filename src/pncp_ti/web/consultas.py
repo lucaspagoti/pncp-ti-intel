@@ -435,6 +435,44 @@ async def link_proderj(
     return None if linha is None else {"url": linha["url"]}
 
 
+LIMITE_DOCUMENTOS = 200  # uma compra com retificações chega a dezenas; nenhuma real a 200
+
+
+async def documentos(
+    conn: psycopg.AsyncConnection, fonte: str, id_ata: str
+) -> dict[str, Any] | None:
+    """Documentos da contratação no PNCP (R7.1, ADR 0047).
+
+    `None` se a ata não tem compra no PNCP (SIGA RJ). Senão a compra (`cnpj`, `ano`, `sequencial`,
+    `consultada`, `documentos`), os principais (TR, ETP e Edital, nessa ordem) e os demais, até
+    `LIMITE_DOCUMENTOS`; `total` é o da compra, mesmo quando a lista foi cortada.
+    """
+    async with conn.cursor(row_factory=dict_row) as cur:
+        await cur.execute(
+            "SELECT cnpj, ano, sequencial, consultada, documentos FROM v_ata_compra "
+            "WHERE fonte = %s AND id_ata = %s",
+            (fonte, id_ata),
+        )
+        compra = await cur.fetchone()
+        if compra is None:
+            return None
+        await cur.execute(
+            "SELECT tipo, titulo, url, publicado_em, ordem FROM v_ata_arquivos "
+            "WHERE fonte = %s AND id_ata = %s ORDER BY ordem, publicado_em, sequencial LIMIT %s",
+            (fonte, id_ata, LIMITE_DOCUMENTOS),
+        )
+        linhas = await cur.fetchall()
+    return {
+        "compra": compra,
+        "principais": [d for d in linhas if d["ordem"] < 3],
+        "outros": [d for d in linhas if d["ordem"] >= 3],
+        "tem_tr": any(d["ordem"] == 0 for d in linhas),
+        "tem_edital": any(d["ordem"] == 2 for d in linhas),
+        "total": max(compra["documentos"], len(linhas)),
+        "cortados": max(compra["documentos"] - len(linhas), 0),
+    }
+
+
 def filtros_ativos(f: Filtros) -> list[tuple[str, str, Filtros]]:
     """Pílulas: (rótulo, valor exibido, filtros sem esse campo) para o link de remover."""
 

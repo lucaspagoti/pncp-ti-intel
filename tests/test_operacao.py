@@ -257,3 +257,10 @@ def test_falha_da_lista_do_proderj_tem_frase_propria():
         "a lista do PRODERJ não atualizou hoje (resposta fora do padrão); "
         "o site segue com os dados anteriores"
     )
+
+
+def test_falha_dos_documentos_tem_frase_propria():
+    assert operacao.frase_carga([_falha("pncp_arquivos", "rede")]) == (
+        "a lista de documentos do PNCP não atualizou hoje (fonte fora do ar); "
+        "o site segue com os dados anteriores"
+    )
