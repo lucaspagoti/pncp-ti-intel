@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import re
 import resource
 import subprocess
@@ -258,10 +259,13 @@ def _recortar(leitor: PdfReader, inicio: int, fim: int) -> bytes:
     """PDF novo só com as páginas [inicio, fim]: sem catálogo de origem, sem ações nem anexos."""
     escritor = PdfWriter()
     for i in range(inicio, fim + 1):
-        pagina = escritor.add_page(leitor.pages[i])
-        for chave in ("/AA", "/Annots"):  # ações da página e anotações (links, JavaScript, Launch)
-            if NameObject(chave) in pagina:
-                del pagina[NameObject(chave)]
+        origem = leitor.pages[i]
+        # Tira da página de origem, antes de copiar: o que a cópia traria pelas referências
+        # (anexo, ação, anotação) nem chega ao documento novo.
+        for chave in ("/AA", "/Annots", "/AF"):  # ações, anotações (links, JS, Launch), anexos
+            if NameObject(chave) in origem:
+                del origem[NameObject(chave)]
+        escritor.add_page(origem)
     try:
         escritor.compress_identical_objects(remove_duplicates=True, remove_unreferenced=True)
     except Exception:  # noqa: BLE001 - p.ex. imagem JBIG2 sem decodificador: sai sem compactar
@@ -468,7 +472,34 @@ def localizar(dados: bytes) -> Resultado:
 _CABECALHO = b"PNCPTR1\n"
 
 
+_EVENTOS_PROIBIDOS = frozenset(
+    {
+        "os.mkdir", "os.rmdir", "os.remove", "os.rename", "os.truncate", "os.chmod", "os.chown",
+        "os.link", "os.symlink", "os.system", "os.exec", "os.posix_spawn", "os.spawn", "os.fork",
+        "os.forkpty", "subprocess.Popen", "shutil.copyfile", "shutil.rmtree", "shutil.move",
+        "socket.connect", "socket.bind", "socket.getaddrinfo", "ctypes.dlopen",
+    }
+)  # fmt: skip
+_ABRE_PARA_ESCREVER = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
+
+
+def _vigiar(evento: str, args: tuple) -> None:
+    """Gancho de auditoria: o leitor só lê. Escrita, remoção, processo e rede viram erro.
+
+    `RLIMIT_FSIZE=0` não impede criar arquivo vazio nem remover; o gancho cobre isso (o parser é
+    Python puro). Não substitui uma caixa do sistema, mas fecha o que o Python alcança.
+    """
+    if evento in _EVENTOS_PROIBIDOS:
+        raise PermissionError(f"o leitor não pode usar {evento}")
+    if evento == "open":
+        modo, flags = args[1], args[2]
+        escreve = isinstance(flags, int) and flags & _ABRE_PARA_ESCREVER
+        if escreve or (isinstance(modo, str) and set(modo) & set("wax+")):
+            raise PermissionError("o leitor não pode abrir arquivo para escrita")
+
+
 def _limitar_recursos() -> None:
+    sys.addaudithook(_vigiar)
     resource.setrlimit(resource.RLIMIT_AS, (LIMITE_MEMORIA, LIMITE_MEMORIA))
     resource.setrlimit(resource.RLIMIT_CPU, (LIMITE_CPU, LIMITE_CPU + 5))
     resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))  # o leitor não grava arquivo nenhum

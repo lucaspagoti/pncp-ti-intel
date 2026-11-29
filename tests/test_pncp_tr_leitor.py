@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import io
+import subprocess
+import sys
 import zipfile
 
 import pytest
@@ -215,3 +217,47 @@ def test_subprocesso_respeita_o_limite_de_tempo(monkeypatch):
 @pytest.mark.parametrize("dados", [b"", b"x", b"PK"])
 def test_entradas_minimas_nao_quebram(dados):
     assert leitor.localizar(dados).situacao in leitor.SITUACOES
+
+
+def test_pdf_de_saida_nao_leva_arquivo_associado_da_pagina():
+    from pypdf.generic import ArrayObject, NameObject
+
+    escritor = PdfWriter(clone_from=PdfReader(io.BytesIO(edital())))
+    escritor.add_attachment("segredo.txt", b"dados-do-anexo-hostil")
+    ref = escritor._root_object["/Names"]["/EmbeddedFiles"]["/Names"][1]
+    escritor.pages[7][NameObject("/AF")] = ArrayObject([ref])
+    saida = io.BytesIO()
+    escritor.write(saida)
+    assert b"/AF" in saida.getvalue()
+
+    r = leitor.localizar(saida.getvalue())
+    assert r.situacao == "ok"
+    assert b"/AF" not in r.conteudo and b"dados-do-anexo-hostil" not in r.conteudo
+
+
+def test_subprocesso_nao_cria_nem_remove_arquivos(tmp_path):
+    alvo = tmp_path / "vazio"
+    existente = tmp_path / "existe"
+    existente.write_text("x")
+    codigo = (
+        "import sys, pathlib\n"
+        "from pncp_ti.fontes import pncp_tr_leitor as l\n"
+        "l._limitar_recursos()\n"
+        "r = []\n"
+        "for f in (lambda: pathlib.Path(sys.argv[1]).touch(),\n"
+        "          lambda: open(sys.argv[1], 'w'),\n"
+        "          lambda: pathlib.Path(sys.argv[2]).unlink(),\n"
+        "          lambda: pathlib.Path(sys.argv[2]).rename(sys.argv[1]),\n"
+        "          lambda: __import__('subprocess').run(['true'])):\n"
+        "    try:\n"
+        "        f(); r.append('ok')\n"
+        "    except PermissionError:\n"
+        "        r.append('negado')\n"
+        "print(' '.join(r)); print(open(sys.argv[2]).read())\n"
+    )
+    saida = subprocess.run(
+        [sys.executable, "-I", "-c", codigo, str(alvo), str(existente)],
+        capture_output=True, text=True, timeout=60, check=True,
+    )  # fmt: skip
+    assert saida.stdout.split("\n")[0] == "negado negado negado negado negado"
+    assert not alvo.exists() and existente.read_text() == "x"

@@ -31,7 +31,10 @@ precisa **do TR** como documento (para ler, anexar e comparar), não de um texto
    é o corpo do Edital com uma menção ao título.
 4. **O arquivo de terceiro é hostil.** O download tem limite de 50 MB. A leitura roda num
    **subprocesso** (`python -I -m pncp_ti.fontes.pncp_tr_leitor`) com limite de memória (1 GiB de
-   espaço de endereço), de CPU (90 s), de tempo (120 s) e sem permissão de escrever arquivos. Tudo é
+   espaço de endereço), de CPU (90 s), de tempo (120 s) e com um gancho de auditoria do Python que nega abrir arquivo para escrita, criar,
+   remover ou renomear, abrir processo e usar rede (o `RLIMIT_FSIZE=0` sozinho não impede criar arquivo
+   vazio). O gancho cobre o que o Python alcança; não é uma caixa de sistema (`bwrap`), que fica como
+   endurecimento futuro se o leitor passar a usar código nativo. Tudo é
    feito em memória; nada é extraído para o disco (sem *zip slip*). ZIP: até 2 níveis, 100 membros,
    200 MB descomprimidos e razão de compressão máxima de 200 (*zip bomb*). PDF: até 800 páginas;
    cifrado sem senha, corrompido ou escaneado vira uma situação, não uma exceção.
