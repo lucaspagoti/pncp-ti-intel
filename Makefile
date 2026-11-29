@@ -27,8 +27,8 @@ migrate: ## Aplica as migrações do Alembic (schema, papéis, views).
 
 FONTE ?= siga
 
-ingest: ## Carga de uma fonte: make ingest FONTE=siga|proderj|arp|pncp_busca|pncp_arquivos [ARGS=--validar].
-	@case "$(FONTE)" in siga|proderj|arp|pncp_busca|pncp_arquivos) ;; *) echo "FONTE=$(FONTE) desconhecida (siga|proderj|arp|pncp_busca|pncp_arquivos)." >&2; exit 1;; esac
+ingest: ## Carga de uma fonte: make ingest FONTE=siga|proderj|arp|pncp_busca|pncp_arquivos|pncp_tr [ARGS=--validar].
+	@case "$(FONTE)" in siga|proderj|arp|pncp_busca|pncp_arquivos|pncp_tr) ;; *) echo "FONTE=$(FONTE) desconhecida (siga|proderj|arp|pncp_busca|pncp_arquivos|pncp_tr)." >&2; exit 1;; esac
 	uv run python -m pncp_ti.fontes.$(FONTE) $(ARGS)
 
 web: ## Web local em 127.0.0.1:8000 (papel web_reader; precisa de PNCP_TI_WEB_PASSWORD).

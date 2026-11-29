@@ -24,6 +24,7 @@ FALHAS = {
     "pncp-ti-web.service": "o site parou de funcionar",
     "pncp-ti-backup.service": "o backup de hoje falhou",
     "pncp-ti-operacao.service": "a verificação diária falhou",
+    "pncp-ti-tr-ciclo.service": "a rodada inicial dos TR dos Editais falhou",
 }
 # Falha da carga com fonte e motivo (ADR 0032): lido de `cargas.erro_tipo`.
 PRAZO_BANCO = 15.0  # segundos para ler `cargas` no OnFailure
@@ -33,6 +34,7 @@ FONTES_CARGA = {
     "compras_arp": "o Compras.gov.br",
     "pncp_busca": "a busca PNCP",
     "pncp_arquivos": "a lista de documentos do PNCP",
+    "pncp_tr": "a separação dos TR dos Editais",
 }
 _FORA_DO_PADRAO = "arquivo fora do padrão"
 _RESPOSTA_ESTRANHA = "resposta fora do padrão"

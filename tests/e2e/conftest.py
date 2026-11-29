@@ -71,7 +71,13 @@ def _porta_livre() -> int:
 
 
 @pytest.fixture(scope="session")
-def base_url(nome_banco_teste):
+def pasta_tr(tmp_path_factory):
+    """Pasta dos PDFs de TR separados que o servidor do E2E serve (R7.2)."""
+    return tmp_path_factory.mktemp("tr")
+
+
+@pytest.fixture(scope="session")
+def base_url(nome_banco_teste, pasta_tr):
     """URL de um uvicorn em thread, servindo a web com o papel `web_reader`."""
     if os.environ.get("PNCP_TI_E2E") != "1":
         pytest.skip("E2E só com PNCP_TI_E2E=1")
@@ -80,7 +86,10 @@ def base_url(nome_banco_teste):
     porta = _porta_livre()
     servidor = uvicorn.Server(
         uvicorn.Config(
-            criar_app(web_dsn(configuracao)), host="127.0.0.1", port=porta, log_level="warning"
+            criar_app(web_dsn(configuracao), tr_dir=pasta_tr),
+            host="127.0.0.1",
+            port=porta,
+            log_level="warning",
         )
     )
     thread = threading.Thread(target=servidor.run, daemon=True)

@@ -11,10 +11,11 @@ import psycopg
 import pytest
 from comum import CONTRASTE_JS
 from conftest import CELULAR
+from pdfs import edital
 from playwright.sync_api import Page, expect
 
 from pncp_ti.config import get_settings, ingest_dsn
-from pncp_ti.fontes import pncp_arquivos
+from pncp_ti.fontes import pncp_arquivos, pncp_tr, pncp_tr_leitor
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "pncp_arquivos"
 COMPRAS = {
@@ -115,4 +116,52 @@ def test_cartao_cabe_no_celular_com_alvo_de_toque(page: Page, base_url):
 def test_sem_erro_de_console_nem_de_csp(page: Page, base_url, erros_console):
     page.goto(f"{base_url}/ata/compras_arp/A1")
     page.goto(f"{base_url}/ata/compras_arp/F1")
+    assert erros_console == []
+
+
+@pytest.fixture
+def tr_separado(nome_banco_teste, pasta_tr):
+    """A2 com o TR separado do Edital: grava o PDF e a linha em `pncp_tr`; desfaz ao fim."""
+    resultado = pncp_tr_leitor.localizar(edital())
+    sha = pncp_tr.gravar_arquivo(pasta_tr, resultado.conteudo, "pdf")
+    dsn = ingest_dsn(replace(get_settings(), postgres_db=nome_banco_teste))
+    with psycopg.connect(dsn) as conn:
+        conn.execute(
+            "INSERT INTO pncp_tr (compra, edital_assinatura, doc_sequencial, situacao, origem, "
+            "fim_por, formato, pagina_inicial, pagina_final, total_paginas, sha256, bytes, "
+            "versao) VALUES ('18715532000170-2024-175', 'x', 1, 'ok', 'paginas_do_pdf', 'anexo', "
+            "'pdf', 6, 9, 12, %s, %s, %s)",
+            (sha, len(resultado.conteudo), pncp_tr_leitor.VERSAO),
+        )
+    yield resultado.conteudo
+    with psycopg.connect(dsn) as conn:
+        conn.execute("DELETE FROM pncp_tr")
+
+
+def test_tr_separado_aparece_primeiro_e_o_clique_entrega_o_pdf(page: Page, base_url, tr_separado):
+    page.goto(f"{base_url}/ata/compras_arp/A2")
+    cartao = page.locator(".documentos")
+    expect(cartao.locator(".doc-tipo").first).to_have_text("Termo de Referência")
+    expect(cartao.locator(".doc-titulo").first).to_have_text(
+        "Separado do Edital · páginas 6 a 9 de 12"
+    )
+    tr = cartao.get_by_role("link", name="Termo de Referência")
+    expect(tr).to_have_attribute("href", "/ata/compras_arp/A2/tr")
+    expect(tr).to_have_attribute("target", "_blank")
+    expect(cartao.locator(".nota-docs")).to_contain_text("separado do Edital automaticamente")
+    assert page.evaluate(CONTRASTE_JS, ".documentos .nota-docs") >= 4.5
+
+    resposta = page.request.get(f"{base_url}/ata/compras_arp/A2/tr")
+    assert resposta.status == 200 and resposta.headers["content-type"] == "application/pdf"
+    assert resposta.body() == tr_separado and resposta.body()[:5] == b"%PDF-"
+
+
+def test_tr_separado_cabe_no_celular_sem_erro_de_console(
+    page: Page, base_url, tr_separado, erros_console
+):
+    page.set_viewport_size(CELULAR)
+    page.goto(f"{base_url}/ata/compras_arp/A2")
+    assert page.evaluate("document.documentElement.scrollWidth") <= CELULAR["width"]
+    primeiro = page.locator(".documentos .docs > li > a").first
+    assert primeiro.bounding_box()["height"] >= 44
     assert erros_console == []

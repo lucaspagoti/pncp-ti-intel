@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 from zoneinfo import ZoneInfo
 
 import psycopg
@@ -438,6 +438,16 @@ async def link_proderj(
 LIMITE_DOCUMENTOS = 200  # uma compra com retificações chega a dezenas; nenhuma real a 200
 
 
+async def arquivo_do_tr(conn: psycopg.AsyncConnection, fonte: str, id_ata: str) -> dict | None:
+    """O TR separado do Edital da ata (R7.2, ADR 0048): compra, hash e formato; `None` se não há."""
+    async with conn.cursor(row_factory=dict_row) as cur:
+        await cur.execute(
+            "SELECT compra, sha256, formato FROM v_ata_tr WHERE fonte = %s AND id_ata = %s",
+            (fonte, id_ata),
+        )
+        return await cur.fetchone()
+
+
 async def documentos(
     conn: psycopg.AsyncConnection, fonte: str, id_ata: str
 ) -> dict[str, Any] | None:
@@ -462,11 +472,20 @@ async def documentos(
             (fonte, id_ata, LIMITE_DOCUMENTOS),
         )
         linhas = await cur.fetchall()
+        await cur.execute(
+            "SELECT formato, origem, pagina_inicial, pagina_final, total_paginas FROM v_ata_tr "
+            "WHERE fonte = %s AND id_ata = %s",
+            (fonte, id_ata),
+        )
+        separado = await cur.fetchone()
+    if separado is not None:
+        separado["url"] = f"/ata/{fonte}/{quote(id_ata, safe='/')}/tr"
     return {
         "compra": compra,
+        "tr_separado": separado,
         "principais": [d for d in linhas if d["ordem"] < 3],
         "outros": [d for d in linhas if d["ordem"] >= 3],
-        "tem_tr": any(d["ordem"] == 0 for d in linhas),
+        "tem_tr": separado is not None or any(d["ordem"] == 0 for d in linhas),
         "tem_edital": any(d["ordem"] == 2 for d in linhas),
         "total": max(compra["documentos"], len(linhas)),
         "cortados": max(compra["documentos"] - len(linhas), 0),
