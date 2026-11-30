@@ -75,9 +75,13 @@ foi abandonado em 13/10/2026.
 - **R7.1 — Documentos da contratação** (ADR 0047, migração **0013**): no detalhe das atas do ARP e da
   busca PNCP, o cartão "Documentos da contratação" com TR, ETP e Edital (e os demais recolhidos), vindos
   da API de arquivos do PNCP por `fontes/pncp_arquivos.py`. Só metadados; nada é baixado.
+- **R7.2 — O TR separado do Edital** (ADR 0048, migração **0014**): quando o órgão só publicou o Edital,
+  `fontes/pncp_tr.py` baixa o arquivo, acha o Termo de Referência dentro dele (Anexo I) e guarda um PDF
+  só com as páginas do TR em `data/tr/` (cache regenerável, fora do backup). O cartão da ata oferece
+  esse PDF logo abaixo do título "Termo de Referência".
 
-`make ingest FONTE=siga|proderj|arp|pncp_busca|pncp_arquivos` roda uma carga manualmente e `make web` sobe a web local
-(`127.0.0.1:8000`; proxy autenticado em `deploy/caddy/`, publicado em `atas.myhomelablp.site` pelo Cloudflare Tunnel com Access, ADR 0024). O banco local está na migração 0012 depois do deploy da W10.
+`make ingest FONTE=siga|proderj|arp|pncp_busca|pncp_arquivos|pncp_tr` roda uma carga manualmente e `make web` sobe a web local
+(`127.0.0.1:8000`; proxy autenticado em `deploy/caddy/`, publicado em `atas.myhomelablp.site` pelo Cloudflare Tunnel com Access, ADR 0024). O banco local está na migração 0013 depois do deploy da R7.1 (a 0014 entra com a R7.2).
 
 ## Como rodar
 

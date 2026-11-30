@@ -264,3 +264,14 @@ def test_falha_dos_documentos_tem_frase_propria():
         "a lista de documentos do PNCP não atualizou hoje (fonte fora do ar); "
         "o site segue com os dados anteriores"
     )
+
+
+def test_falha_da_separacao_do_tr_tem_frase_propria():
+    assert operacao.frase_carga([_falha("pncp_tr", "rede")]) == (
+        "a separação dos TR dos Editais não atualizou hoje (fonte fora do ar); "
+        "o site segue com os dados anteriores"
+    )
+
+
+def test_falha_da_rodada_inicial_do_tr_tem_frase_propria():
+    assert "rodada inicial dos TR" in operacao.FALHAS["pncp-ti-tr-ciclo.service"]

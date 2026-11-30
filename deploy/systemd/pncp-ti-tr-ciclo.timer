@@ -1,0 +1,11 @@
+[Unit]
+Description=Rodada inicial do TR separado do Edital, uma única vez (madrugada)
+
+[Timer]
+# Data da rodada, em Brasília; ajuste antes de instalar (docs/operacao-timer.md). Passada a data, o
+# timer não dispara de novo. Persistent=true: se o homelab estiver desligado na hora, roda ao ligar.
+OnCalendar=2026-12-01 00:30:00 America/Sao_Paulo
+Persistent=true
+
+[Install]
+WantedBy=timers.target

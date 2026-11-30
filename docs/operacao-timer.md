@@ -31,6 +31,28 @@ texto pela bridge WhatsApp sem depender do banco. A unit de falha não tem `OnFa
 recursivo. A operação tem timer independente da carga e não deixa de rodar se ARP falhar.
 Ela repete a fila pendente na próxima execução; reenvio manual está no runbook.
 
+## Rodada inicial do TR separado (uma vez, ADR 0048)
+
+A primeira leitura dos ~4,6 mil Editais leva ~2 a 3 horas de CPU; em 30 minutos por noite seriam
+~13 noites. Para fazê-la de uma vez, de madrugada e no homelab (o PC do Lucas pode estar desligado),
+há um par de units de uso único: `pncp-ti-tr-ciclo.timer` dispara `pncp-ti-tr-ciclo.service`, que roda
+`pncp_tr --minutos 240 --leitores 3` com `Nice=15`, I/O ocioso e `MemoryMax=2G`. Ela começa às 00:30,
+termina antes de a carga das 03:00 chegar ao passo `pncp_tr` (o ARP vem antes) e usa a mesma trava
+da carga diária: se as duas se cruzassem, a segunda falharia com `concorrente` em vez de duplicar.
+
+```bash
+# ajuste a data em OnCalendar (Brasília) no arquivo copiado, depois:
+cp deploy/systemd/pncp-ti-tr-ciclo.* ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now pncp-ti-tr-ciclo.timer
+systemctl --user list-timers pncp-ti-tr-ciclo.timer      # confere a hora
+journalctl --user -u pncp-ti-tr-ciclo.service -f         # acompanha (cada compra lida vira uma linha)
+```
+
+Persistent=true: se o homelab estiver desligado às 00:30, a rodada começa quando ele ligar. Se a
+fila não acabar nas 4 horas, a carga diária continua de onde ela parou. Depois de concluída, remova
+o timer: `systemctl --user disable --now pncp-ti-tr-ciclo.timer`.
+
 ## Operar
 
 ```bash

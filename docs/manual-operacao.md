@@ -145,6 +145,16 @@ em `tests/fixtures/pncp_arquivos/`). Rodar à mão: `make ingest FONTE=pncp_arqu
 consulta 20 compras sem gravar; `ARGS="--minutos 90"` fecha um ciclo inteiro. Estado da fila:
 `SELECT status, count(*) FROM pncp_compras_consultadas GROUP BY 1;`.
 
+**O TR separado do Edital (ADR 0048).** A carga `pncp_tr` roda depois de `pncp_arquivos`: em até 30
+minutos baixa os Editais das compras sem TR próprio, localiza o TR e grava `data/tr/<sha256>.pdf`.
+Só relê uma compra quando o Edital muda no PNCP, a regra evolui (`VERSAO` em `pncp_tr_leitor.py`) ou a
+leitura falhou (até 5 vezes). `data/tr/` é cache regenerável: **não entra no backup**; se for perdido,
+`UPDATE pncp_tr SET versao = 0` manda reler tudo nas próximas noites (o link do TR dá 404 até lá, e a
+ata continua com o Edital). Falha de rede avisa "a separação dos TR dos Editais não atualizou hoje".
+Rodar à mão: `make ingest FONTE=pncp_tr ARGS=--validar` lê 10 compras sem gravar; `ARGS="--minutos 120"`
+avança a fila. Situação da fila: `SELECT situacao, count(*) FROM pncp_tr GROUP BY 1;`. A pasta pode
+ser trocada com `PNCP_TI_TR_DIR` no `.env`; a web e a carga precisam enxergar a mesma.
+
 No SIGA, sucesso/`sem_mudanca` pode conviver com arquivo antigo: o alerta de 48h usa a
 geração de origem. Não altere `data_referencia` para silenciar. No ARP, uma falha recente
 alerta mesmo com snapshot anterior saudável. O Kuma Push existente alerta também quando

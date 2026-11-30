@@ -1,0 +1,18 @@
+[Unit]
+Description=Rodada inicial do TR separado do Edital (R7.2, ADR 0048): lê de uma vez os Editais da fila
+After=network-online.target
+Wants=network-online.target
+OnFailure=pncp-ti-falha@%n.service
+
+[Service]
+# Uma vez só, de madrugada (ver pncp-ti-tr-ciclo.timer). Depois dela a carga diária mantém o dia a dia
+# com 30 minutos por noite. O orçamento (240 min) termina antes de a carga diária chegar ao passo
+# `pncp_tr` (depois do ARP); se a fila não acabar, a carga diária continua de onde esta parou.
+Type=oneshot
+WorkingDirectory=%h/projetos/pncp-ti-intel
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/bin/uv run python -m pncp_ti.fontes.pncp_tr --minutos 240 --leitores 3
+TimeoutStartSec=5h
+Nice=15
+IOSchedulingClass=idle
+MemoryMax=2G

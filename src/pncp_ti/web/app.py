@@ -13,13 +13,14 @@ from urllib.parse import urlencode
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from psycopg_pool import AsyncConnectionPool, PoolTimeout
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from pncp_ti.config import get_settings, web_dsn
+from pncp_ti.tr_arquivo import caminho_do_arquivo
 from pncp_ti.web import consultas, termos
 from pncp_ti.web.exportar import CABECALHO_ITENS, gerar_csv
 
@@ -37,6 +38,14 @@ CABECALHOS_SEGURANCA = {
     "X-Frame-Options": "DENY",
     "Cache-Control": "no-store",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+}
+TIPOS_TR = {
+    "pdf": ("application/pdf", "pdf"),
+    "docx": (
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "docx",
+    ),
+    "odt": ("application/vnd.oasis.opendocument.text", "odt"),
 }
 # Descrição de item maior que isso vira resumo com a especificação completa num <details>.
 LIMITE_DESCRICAO = 160
@@ -89,7 +98,7 @@ async def conexao(request: Request) -> AsyncIterator[psycopg.AsyncConnection]:
 Conn = Annotated[psycopg.AsyncConnection, Depends(conexao)]
 
 
-def criar_app(dsn: str | None = None) -> FastAPI:
+def criar_app(dsn: str | None = None, tr_dir: Path | None = None) -> FastAPI:
     @asynccontextmanager
     async def ciclo(_: FastAPI) -> AsyncIterator[None]:
         pool = AsyncConnectionPool(
@@ -113,6 +122,7 @@ def criar_app(dsn: str | None = None) -> FastAPI:
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
     app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 
+    pasta_tr = tr_dir if tr_dir is not None else get_settings().tr_dir
     templates = Jinja2Templates(directory=BASE / "templates")
     templates.env.autoescape = True
     templates.env.filters.update(
@@ -209,6 +219,29 @@ def criar_app(dsn: str | None = None) -> FastAPI:
             gerar_csv(linhas, CABECALHO_ITENS),
             media_type="text/csv; charset=utf-8",
             headers={"Content-Disposition": 'attachment; filename="itens_ata.csv"'},
+        )
+
+    @app.get("/ata/{fonte}/{id_ata:path}/tr")
+    async def termo_de_referencia(fonte: str, id_ata: str, conn: Conn) -> Response:
+        """O PDF só com o TR, separado do Edital (R7.2, ADR 0048). O caminho vem do hash da view."""
+        if fonte not in consultas.FONTES or len(id_ata) > 200:
+            raise HTTPException(404)
+        tr = await consultas.arquivo_do_tr(conn, fonte, id_ata)
+        if tr is None or tr["formato"] not in TIPOS_TR:
+            raise HTTPException(404)
+        try:
+            caminho = caminho_do_arquivo(pasta_tr, tr["sha256"], tr["formato"])
+        except ValueError:
+            raise HTTPException(404) from None
+        if not caminho.is_file():
+            raise HTTPException(404)
+        tipo, extensao = TIPOS_TR[tr["formato"]]
+        return FileResponse(
+            caminho,
+            media_type=tipo,
+            filename=f"TR-{tr['compra']}.{extensao}",
+            content_disposition_type="inline" if tr["formato"] == "pdf" else "attachment",
+            headers={"Cache-Control": "private, max-age=3600"},
         )
 
     @app.get("/ata/{fonte}/{id_ata:path}", response_class=HTMLResponse)

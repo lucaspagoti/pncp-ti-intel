@@ -231,7 +231,7 @@ acessíveis; não confundir testes simulados com demonstração do critério de 
 
 ## R7 · Documentos da contratação (TR, ETP e Edital)
 
-Retoma o uso nº 4 do PLANO. Duas etapas; a segunda só depois da medição da primeira (ADR 0047).
+Retoma o uso nº 4 do PLANO. Duas etapas; a segunda nasceu da medição da primeira (ADR 0047 e 0048).
 
 **R7.1 — Lista de documentos na página da ata.**
 - `fontes/pncp_arquivos.py`: uma consulta por compra das atas vigentes do ARP e da busca PNCP à API de
@@ -245,9 +245,18 @@ Retoma o uso nº 4 do PLANO. Duas etapas; a segunda só depois da medição da p
 - **Aceite:** numa ata qualquer do ARP ou da busca PNCP, chegar ao TR (ou ao Edital que o contém) em um
   clique; relatório de medição em `evals/pncp_arquivos_<data>.md`.
 
-**R7.2 — TR dentro do Edital e busca no texto (a decidir).** Baixar Edital/TR/ETP com limites, abrir
-ZIP, extrair texto (sem OCR) e buscar por full-text no Postgres. Biblioteca de extração nova depende
-de autorização do Lucas; D3 e D4 seguem adiados.
+**R7.2 — O TR separado do Edital (ADR 0048).** Na maioria das compras o órgão só publica o Edital, com
+o TR dentro (Anexo I). A carga baixa o Edital, localiza o TR e guarda **um PDF só com as páginas
+dele**; a ata o oferece a um clique.
+- `fontes/pncp_tr.py` + `pncp_tr_leitor.py`: a leitura roda num subprocesso com limite de memória, CPU e
+  tempo, só em memória. Acha o TR por membro de ZIP, marcadores do PDF ou título do Anexo; o texto serve
+  só para localizar as páginas e não é guardado. Biblioteca nova: `pypdf` (autorizada pelo Lucas).
+- Migração **0014**: `pncp_tr` (metadados e situação por compra) e `v_ata_tr` (só para o `web_reader`).
+  Os PDFs ficam em `data/tr/<sha256>.pdf` (`PNCP_TI_TR_DIR`), fora do banco e do backup: são derivados.
+- Web: o TR separado vem primeiro no cartão "Documentos da contratação"; rota `/ata/{fonte}/{id}/tr`.
+- Carga diária: `pncp_tr` depois de `pncp_arquivos`, sem nova tentativa; 30 min por noite.
+- **Aceite:** numa ata sem TR próprio, abrir em um clique um PDF só com o TR; relatório de cobertura em
+  `evals/pncp_tr_<data>.md`. Busca no texto, OCR, RAR e D3/D4 ficam fora.
 
 ## Backlog
 
