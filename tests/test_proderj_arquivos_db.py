@@ -11,6 +11,7 @@ from test_proderj_db import MICROSOFT, link, siga  # noqa: F401 (fixture `siga`)
 
 from pncp_ti.config import get_settings, web_dsn
 from pncp_ti.fontes import proderj
+from pncp_ti.proderj_url import RAIZ_ARQUIVOS
 
 CNPJ_ESTADO = "42498600000171"
 
@@ -77,6 +78,13 @@ async def test_banco_recusa_url_fora_do_site_e_web_reader_nao_le_a_tabela(
             (carga,),
         )
     await conn_ingest.rollback()
+    for escapa in ("%2e%2e/%2e%2e/node/1.pdf", "a/../b.pdf", "a%2Fb.pdf", "x.pdf?y=1", "a\\b.pdf"):
+        with pytest.raises(psycopg.errors.CheckViolation):
+            await conn_ingest.execute(
+                "INSERT INTO proderj_arquivos VALUES (%s, 1, 1, 'Edital', 2, 't', %s)",
+                (carga, RAIZ_ARQUIVOS + escapa),
+            )
+        await conn_ingest.rollback()
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         await como_web(nome_banco_teste, "SELECT * FROM proderj_arquivos")
 

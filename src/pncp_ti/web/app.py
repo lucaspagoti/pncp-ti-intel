@@ -20,6 +20,7 @@ from psycopg_pool import AsyncConnectionPool, PoolTimeout
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from pncp_ti.config import get_settings, web_dsn
+from pncp_ti.proderj_url import url_de_arquivo_valida
 from pncp_ti.tr_arquivo import caminho_do_arquivo
 from pncp_ti.web import consultas, termos
 from pncp_ti.web.exportar import CABECALHO_ITENS, gerar_csv
@@ -87,8 +88,7 @@ def _url_proderj(valor: str | None) -> str:
 
 def _url_proderj_arquivo(valor: str | None) -> str:
     """Documento do PRODERJ: só os arquivos publicados no site do órgão (ADR 0049)."""
-    ok = valor and valor.startswith("https://www.rj.gov.br/proderj/sites/default/files/")
-    return valor if ok else ""
+    return valor if url_de_arquivo_valida(valor) and valor else ""
 
 
 def _url_pncp_arquivo(valor: str | None) -> str:

@@ -38,6 +38,7 @@ from pncp_ti.config import get_settings
 from pncp_ti.db import conectar
 from pncp_ti.fontes.siga import _registrar_falha, tentar_trava_sessao
 from pncp_ti.fontes.siga_csv import ErroValidacao
+from pncp_ti.proderj_url import url_de_arquivo_valida
 
 FONTE = "proderj"
 URL_BASE = "https://www.rj.gov.br"
@@ -54,7 +55,6 @@ PISO_RELATIVO = 0.5
 PAUSA = 0.7  # entre páginas de processo; o site é de um órgão público, sem pressa
 MAX_ARQUIVOS_POR_PROCESSO = 200
 PISO_PAGINAS = 0.5  # fração mínima de páginas de processo lidas; abaixo disso a carga falha
-RAIZ_ARQUIVOS = URL_BASE + "/proderj/sites/default/files/"
 EXTENSOES = frozenset({"pdf", "doc", "docx", "odt", "xls", "xlsx", "ods", "zip", "rar", "7z"})
 CHAVE_TRAVA = "carga:proderj"
 CLIENTE = "pncp-ti-intel/1.0"  # nome genérico, sem dados do dono
@@ -171,9 +171,7 @@ def _sem_acento(texto: str) -> str:
 def classificar(nome: str) -> tuple[str, int]:
     """(tipo, ordem) pelo nome do arquivo. Nome é texto de terceiro: só casa padrões fixos."""
     n = _sem_acento(nome).replace("_", " ")
-    if n.startswith(
-        ("MINUTA", "TELA", "RECIBO", "PUBLICA", "MODELO", "SOLIC", "RESPOSTA", "EXTRATO")
-    ):
+    if re.search(r"MINUTA|TELA SIGA|RECIBO|PUBLICA|MODELO|SOLICITA|RESPOSTA|EXTRATO", n):
         return "Documento", 4
     inicio = n[_INICIO.match(n).end() :]
     if _ETP.match(inicio):
@@ -182,9 +180,7 @@ def classificar(nome: str) -> tuple[str, int]:
         return TIPOS[0], 0
     if inicio.startswith("EDITAL"):
         return TIPOS[2], 2
-    if n.startswith("ATA DE REGISTRO") or (
-        re.search(r"ATA DE (REGISTRO DE PRECOS|RP)", n) and "ASSINAD" in n
-    ):
+    if re.search(r"ATA DE (REGISTRO DE PRECOS|RP)", n) and "ASSINAD" in n:
         return TIPOS[3], 3
     return "Documento", 4
 
@@ -196,11 +192,11 @@ def extrair_arquivos(pagina: str, node_id: int) -> list[Arquivo]:
         url = html.unescape(bruto)
         if url.startswith("/proderj/"):
             url = URL_BASE + url
-        if not url.startswith(RAIZ_ARQUIVOS) or url in vistos:
+        if not url_de_arquivo_valida(url) or url in vistos:
             continue
         nome = unquote(url.rsplit("/", 1)[-1])
         base, _, extensao = nome.rpartition(".")
-        if not base or extensao.lower() not in EXTENSOES or ".." in url or "#" in url:
+        if not base or extensao.lower() not in EXTENSOES:
             continue
         tipo, ordem = classificar(nome)
         vistos[url] = Arquivo(node_id, len(vistos) + 1, tipo, ordem, base.strip()[:300], url)

@@ -78,5 +78,7 @@ def test_filtro_so_aceita_arquivos_do_site_do_proderj():
         "https://www.rj.gov.br/proderj/node/1",
         "https://evil.example/proderj/sites/default/files/x.pdf",
         "http://www.rj.gov.br/proderj/sites/default/files/x.pdf",
+        "https://www.rj.gov.br/proderj/sites/default/files/%2e%2e/%2e%2e/node/1.pdf",
+        "https://www.rj.gov.br/proderj/sites/default/files/../node/1.pdf",
     ):
         assert _url_proderj_arquivo(ruim) == ""

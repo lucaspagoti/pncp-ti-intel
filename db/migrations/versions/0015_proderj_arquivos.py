@@ -37,8 +37,10 @@ def upgrade() -> None:
             titulo text NOT NULL,
             url text NOT NULL,
             PRIMARY KEY (carga_id, node_id, sequencia),
-            CONSTRAINT ck_proderj_arquivo_url
-                CHECK (url LIKE 'https://www.rj.gov.br/proderj/sites/default/files/%'),
+            CONSTRAINT ck_proderj_arquivo_url CHECK (
+                url ~ '^https://www[.]rj[.]gov[.]br/proderj/sites/default/files/[^/]'
+                AND url !~ '[?#;\\\\]|%2[eEfF]|%5[cC]|/[.]{1,2}(/|$)|//.*//|/$'
+            ),
             CONSTRAINT ck_proderj_arquivo_ordem CHECK (ordem BETWEEN 0 AND 4)
         )
     """)

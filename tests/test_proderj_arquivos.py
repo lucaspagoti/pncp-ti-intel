@@ -6,6 +6,7 @@ from proderj_dados import CASOS_CHAVE, NODE, PAGINA_PROCESSO, RAIZ
 
 from pncp_ti.fontes import proderj
 from pncp_ti.fontes.siga_csv import ErroValidacao
+from pncp_ti.proderj_url import RAIZ_ARQUIVOS, url_de_arquivo_valida
 
 
 def test_extrai_so_arquivos_do_site_sem_repetir_nem_seguir_travessia():
@@ -21,7 +22,7 @@ def test_extrai_so_arquivos_do_site_sem_repetir_nem_seguir_travessia():
         "Tela SIGA Edital_32",
         "Modelo de Proposta_AnexoIII_17",
     ]
-    assert all(a.url.startswith(proderj.RAIZ_ARQUIVOS) for a in arquivos)
+    assert all(a.url.startswith(RAIZ_ARQUIVOS) for a in arquivos)
     assert [a.sequencia for a in arquivos] == list(range(1, 9))
     assert arquivos[3].url == RAIZ + "Ata%20de%20Registro%20de%20Precos%20assinada.pdf"
 
@@ -52,6 +53,10 @@ def test_tipos_e_ordem_do_cartao():
         ("Publicacao_ATA PNCP.pdf", ("Documento", 4)),
         ("NOVO_TERMO DE REFERENCIA_ANEXO I E ANEXOS DO TR_0.pdf", ("Termo de Referência", 0)),
         ("NOVO_EDITAL_3.pdf", ("Edital", 2)),
+        ("ATA DE REGISTRO DE PRECOS - MINUTA.pdf", ("Documento", 4)),
+        ("ATA DE REGISTRO DE PRECOS - EXTRATO.pdf", ("Documento", 4)),
+        ("ATA DE REGISTRO DE PRECOS.pdf", ("Documento", 4)),  # sem indicar assinatura
+        ("ATA DE REGISTRO DE PRECOS MINUTA ASSINADA.pdf", ("Documento", 4)),
         ("PLANILHAS ANEXO V EDITAL E ANEXO IX DO TR_EMPRESA X.pdf", ("Documento", 4)),
         ("SEI_93753716_Estudo_Tecnico_Preliminar_Lote_1.pdf", ("Estudo Técnico Preliminar", 1)),
         (
@@ -125,3 +130,37 @@ async def test_baixa_a_pagina_de_cada_processo_pelo_cliente_http():
         por_node = await proderj.ler_arquivos(client, [_link(1782)], pausa=0)
     assert pedidos == ["https://www.rj.gov.br/proderj/node/1782"]
     assert len(por_node[1782]) == 8
+
+
+@pytest.mark.parametrize(
+    "ruim",
+    [
+        "%2e%2e/%2e%2e/node/1.pdf",
+        "%2E%2E/x.pdf",
+        "a%2fb.pdf",
+        "a%5cb.pdf",
+        "../x.pdf",
+        "a/../x.pdf",
+        "a/./x.pdf",
+        "a//x.pdf",
+        "x.pdf?y=1",
+        "x.pdf#frag",
+        "x.pdf;jsessionid=1",
+        "a\\b.pdf",
+        "a%zz.pdf",
+        "pasta/",
+        "",
+    ],
+)
+def test_url_de_arquivo_recusa_caminho_que_escapa_da_pasta(ruim):
+    assert not url_de_arquivo_valida(RAIZ_ARQUIVOS + ruim)
+    pagina = f'<a href="{RAIZ_ARQUIVOS}{ruim}">x</a>'
+    assert proderj.extrair_arquivos(pagina, 1) == []
+
+
+def test_url_de_arquivo_aceita_nome_normal_e_recusa_outra_origem():
+    ok = RAIZ_ARQUIVOS + "arquivos-andamento/TERMO%20DE%20REFERENCIA_25.pdf"
+    assert url_de_arquivo_valida(ok)
+    assert not url_de_arquivo_valida(ok.replace("https://", "http://"))
+    assert not url_de_arquivo_valida(ok.replace("www.rj.gov.br", "evil.example"))
+    assert not url_de_arquivo_valida(None)
