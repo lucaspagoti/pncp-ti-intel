@@ -13,6 +13,37 @@
 <li><a href="{{ tr.url }}" target="_blank" rel="noopener noreferrer"><span class="doc-texto"><span class="doc-tipo">Termo de Referência</span><span class="doc-titulo">{% if tr.origem == 'membro_zip' %}Separado do pacote do Edital{% if tr.total_paginas %} · {{ tr.total_paginas | numero }} página{{ '' if tr.total_paginas == 1 else 's' }}{% endif %}{% else %}Separado do Edital · páginas {{ tr.pagina_inicial | numero }} a {{ tr.pagina_final | numero }} de {{ tr.total_paginas | numero }}{% endif %}</span></span>{{ icone('externo') }}<span class="so-leitor"> (abre em nova aba)</span></a></li>
 {%- endmacro %}
 
+{% macro linha_proderj(d) -%}
+{%- set url = d.url | url_proderj_arquivo %}
+{%- if url %}
+<li><a href="{{ url }}" target="_blank" rel="noopener noreferrer"><span class="doc-texto"><span class="doc-tipo">{{ d.tipo }}</span>{% if d.titulo and d.titulo != d.tipo %}<span class="doc-titulo">{{ d.titulo }}</span>{% endif %}</span>{{ icone('externo') }}<span class="so-leitor"> (abre em nova aba)</span></a></li>
+{%- endif %}
+{%- endmacro %}
+
+{# Atas do SIGA do PRODERJ (R7.3, ADR 0049): documentos do site do órgão e a ata gêmea no PNCP. #}
+{% macro cartao_proderj(doc) -%}
+<section class="cartao documentos" id="documentos" aria-labelledby="t-docs">
+  <div class="secao-cab">
+    <h2 id="t-docs">Documentos da contratação</h2>
+    {%- if doc.total %}<span class="contagem">{{ doc.total | numero }} documento{{ '' if doc.total == 1 else 's' }}</span>{% endif %}
+    {%- if doc.gemea %}<a class="botao-texto ver-pncp" href="{{ doc.gemea.url }}">Mesma ata no PNCP: ver documentos e TR</a>{% endif %}
+  </div>
+  {%- if doc.principais %}<ul class="docs">{% for d in doc.principais %}{{ linha_proderj(d) }}{% endfor %}</ul>{% endif %}
+  {%- if doc.outros %}
+  {%- if doc.principais %}
+  <details class="espec docs-outros"><summary><span class="ver">Ver mais {{ doc.outros | length | numero }} documento{{ '' if doc.outros | length == 1 else 's' }}</span><span class="ocultar-espec">Ocultar os demais documentos</span></summary><ul class="docs">{% for d in doc.outros %}{{ linha_proderj(d) }}{% endfor %}</ul></details>
+  {%- else %}
+  <ul class="docs">{% for d in doc.outros %}{{ linha_proderj(d) }}{% endfor %}</ul>
+  {%- endif %}
+  {%- endif %}
+  {%- if doc.total %}
+  <p class="nota-docs">Documentos publicados pelo PRODERJ no site dele; os arquivos abrem lá.{% if not doc.tem_tr %} O Termo de Referência não consta na página do processo.{% endif %}</p>
+  {%- else %}
+  <p class="nota-docs">O PRODERJ não listou documentos desta contratação no site dele. A mesma ata está no PNCP.</p>
+  {%- endif %}
+</section>
+{%- endmacro %}
+
 {% macro cartao(doc) -%}
 {%- set c = doc.compra %}
 <section class="cartao documentos" id="documentos" aria-labelledby="t-docs">

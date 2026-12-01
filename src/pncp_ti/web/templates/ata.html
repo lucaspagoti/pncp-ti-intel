@@ -40,7 +40,7 @@
     </dl>
   </section>
 
-  {% if documentos is not none %}{{ docs.cartao(documentos) }}{% endif %}
+  {% if documentos is not none %}{{ docs.cartao(documentos) }}{% elif documentos_proderj is not none %}{{ docs.cartao_proderj(documentos_proderj) }}{% endif %}
 
   <section class="cartao itens" id="itens" aria-labelledby="t-itens">
     <div class="secao-cab"><h2 id="t-itens">Itens e preços</h2><span class="contagem">{{ itens | length | numero }} ite{{ 'm' if itens | length == 1 else 'ns' }}</span></div>
