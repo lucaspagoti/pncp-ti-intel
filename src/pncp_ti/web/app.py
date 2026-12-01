@@ -85,6 +85,12 @@ def _url_proderj(valor: str | None) -> str:
     return valor if valor and valor.startswith("https://www.rj.gov.br/proderj/") else ""
 
 
+def _url_proderj_arquivo(valor: str | None) -> str:
+    """Documento do PRODERJ: só os arquivos publicados no site do órgão (ADR 0049)."""
+    ok = valor and valor.startswith("https://www.rj.gov.br/proderj/sites/default/files/")
+    return valor if ok else ""
+
+
 def _url_pncp_arquivo(valor: str | None) -> str:
     """Documento da contratação: só a API de arquivos do PNCP (ADR 0047)."""
     return valor if valor and valor.startswith("https://pncp.gov.br/pncp-api/") else ""
@@ -132,6 +138,7 @@ def criar_app(dsn: str | None = None, tr_dir: Path | None = None) -> FastAPI:
         numero=_numero,
         url_segura=_url_segura,
         url_proderj=_url_proderj,
+        url_proderj_arquivo=_url_proderj_arquivo,
         url_pncp_arquivo=_url_pncp_arquivo,
         preco_br=consultas.como_texto,
         dias_restantes=consultas.dias_restantes,
@@ -257,6 +264,7 @@ def criar_app(dsn: str | None = None, tr_dir: Path | None = None) -> FastAPI:
             "cargas": await consultas.cargas(conn),
             "proderj": await consultas.link_proderj(conn, fonte, id_ata),
             "documentos": await consultas.documentos(conn, fonte, id_ata),
+            "documentos_proderj": await consultas.documentos_proderj(conn, fonte, id_ata),
         }
         return templates.TemplateResponse(request, "ata.html", contexto)
 

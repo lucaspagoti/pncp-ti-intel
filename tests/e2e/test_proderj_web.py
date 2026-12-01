@@ -11,6 +11,7 @@ import web_dados
 from comum import CONTRASTE_JS, RESULTADOS, TODAS
 from conftest import CELULAR
 from playwright.sync_api import Page, expect
+from proderj_dados import PAGINA_PROCESSO
 
 from pncp_ti.config import get_settings, ingest_dsn
 from pncp_ti.fontes import proderj
@@ -40,6 +41,11 @@ def atas_do_proderj(base_url, nome_banco_teste):
             "INSERT INTO proderj_links VALUES (%s, %s, 1779, %s, 'PE-RP 012/2025', 'homologadas')",
             (carga, proderj.normalizar_processo(MICROSOFT), PAGINA),
         )
+        for a in proderj.extrair_arquivos(PAGINA_PROCESSO, 1779):
+            conn.execute(
+                "INSERT INTO proderj_arquivos VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                (carga, a.node_id, a.sequencia, a.tipo, a.ordem, a.titulo, a.url),
+            )
         conn.execute("SELECT atualizar_busca()")
     yield
     with psycopg.connect(dsn) as conn:
@@ -111,3 +117,43 @@ def test_sem_erro_de_console_nem_de_csp(page: Page, base_url, erros_console):
     page.goto(f"{base_url}/?escopo=proderj")
     page.goto(f"{base_url}/ata/siga_rj/P2")
     assert erros_console == []
+
+
+def test_detalhe_lista_os_documentos_do_site_do_proderj(page: Page, base_url):
+    page.goto(f"{base_url}/ata/siga_rj/P1")
+    cartao = page.locator("#documentos")
+    expect(cartao.locator(".doc-tipo")).to_have_text(
+        [
+            "Termo de Referência",
+            "Estudo Técnico Preliminar",
+            "Edital",
+            "Ata de Registro de Preços",
+            "Documento",
+            "Documento",
+            "Documento",
+            "Documento",
+        ]
+    )
+    primeiro = cartao.locator(".docs a").first
+    expect(primeiro).to_have_attribute("target", "_blank")
+    expect(primeiro).to_have_attribute("rel", "noopener noreferrer")
+    assert primeiro.get_attribute("href").startswith(
+        "https://www.rj.gov.br/proderj/sites/default/files/"
+    )
+    expect(page.locator("#documentos")).to_contain_text("publicados pelo PRODERJ", ignore_case=True)
+    page.get_by_text("Ver mais 4 documentos").click()
+    expect(cartao.locator(".docs-outros .docs a")).to_have_count(4)
+
+
+def test_cartao_do_proderj_cabe_no_celular(page: Page, base_url):
+    page.set_viewport_size(CELULAR)
+    page.goto(f"{base_url}/ata/siga_rj/P1")
+    assert page.evaluate("document.documentElement.scrollWidth") <= CELULAR["width"]
+    for link in page.locator("#documentos > .docs a").all():
+        assert link.bounding_box()["height"] >= 44
+    assert page.evaluate(CONTRASTE_JS, "#documentos .doc-titulo") >= 4.5
+
+
+def test_ata_do_proderj_sem_documentos_nao_mostra_o_cartao(page: Page, base_url):
+    page.goto(f"{base_url}/ata/siga_rj/P2")
+    expect(page.locator("#documentos")).to_have_count(0)

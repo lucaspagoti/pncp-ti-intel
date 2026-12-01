@@ -492,6 +492,40 @@ async def documentos(
     }
 
 
+async def documentos_proderj(
+    conn: psycopg.AsyncConnection, fonte: str, id_ata: str
+) -> dict[str, Any] | None:
+    """Documentos que o PRODERJ publica no site dele para uma ata do SIGA (R7.3, ADR 0049).
+
+    `None` se a ata não tem documentos no site nem ata gêmea no PNCP. Senão os principais (TR,
+    ETP, Edital e a ata assinada), os demais e a ata gêmea no PNCP (`fonte`, `id`) quando há.
+    """
+    async with conn.cursor(row_factory=dict_row) as cur:
+        await cur.execute(
+            "SELECT tipo, titulo, url, ordem FROM v_ata_proderj_arquivos "
+            "WHERE fonte = %s AND id_ata = %s ORDER BY ordem, sequencia LIMIT %s",
+            (fonte, id_ata, LIMITE_DOCUMENTOS),
+        )
+        linhas = await cur.fetchall()
+        await cur.execute(
+            "SELECT gemea_fonte, gemea_id FROM v_ata_gemea_pncp WHERE fonte = %s AND id_ata = %s",
+            (fonte, id_ata),
+        )
+        gemea = await cur.fetchone()
+    if not linhas and gemea is None:
+        return None
+    if gemea is not None:
+        gemea["url"] = f"/ata/{gemea['gemea_fonte']}/{quote(gemea['gemea_id'], safe='/')}"
+    return {
+        "principais": [d for d in linhas if d["ordem"] < 4],
+        "outros": [d for d in linhas if d["ordem"] >= 4],
+        "tem_tr": any(d["ordem"] == 0 for d in linhas),
+        "tem_etp": any(d["ordem"] == 1 for d in linhas),
+        "total": len(linhas),
+        "gemea": gemea,
+    }
+
+
 def filtros_ativos(f: Filtros) -> list[tuple[str, str, Filtros]]:
     """Pílulas: (rótulo, valor exibido, filtros sem esse campo) para o link de remover."""
 

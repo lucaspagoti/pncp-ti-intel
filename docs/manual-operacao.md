@@ -136,6 +136,12 @@ do site mudou (ajuste `_LINK` em `fontes/proderj.py` e a fixture). Rodar à mão
 `SELECT id_ata, url FROM v_ata_proderj;` (url nula = não consta no site). Não apague
 `atas_vistas`: uma recarga forçada preserva a primeira observação e não cria novidades.
 
+**Documentos do PRODERJ (ADR 0049).** A mesma carga `proderj` lê a página de cada processo (cerca de
+um minuto, com pausa) e guarda só endereço, nome e tipo dos arquivos. Uma página que falha só fica sem
+documentos; mais da metade falhando é `rede` e nada é trocado; nenhuma página com arquivo é `contrato`
+(a marcação mudou: ajuste `extrair_arquivos`). O tipo vem do começo do nome do arquivo
+(`classificar`). Medição: `uv run python -m pncp_ti.fontes.proderj_auditoria`.
+
 **Documentos da contratação (ADR 0047).** A carga `pncp_arquivos` roda por último e consulta, em até
 20 minutos, as compras das atas vigentes ainda não consultadas, as que falharam e as consultadas há
 mais de 30 dias. Grava só metadados e publica tudo de uma vez no fim. Se falhar, os documentos

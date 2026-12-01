@@ -113,6 +113,8 @@ Ambiente: servidor Linux (homelab), acesso via SSH, Docker nativo. Sem Windows/W
   próprio no PNCP e em quantas só está dentro do Edital (`evals/pncp_arquivos_<data>.md`); só lê o banco.
 - `uv run python -m pncp_ti.fontes.pncp_tr_auditoria` — em quantas atas o TR chega a um clique (do órgão
   ou separado do Edital) e por que não foi separado (`evals/pncp_tr_<data>.md`); só lê o banco.
+- `uv run python -m pncp_ti.fontes.proderj_auditoria` — atas do SIGA do PRODERJ com TR, ETP, Edital e ata
+  assinada no site do órgão e com a mesma ata no PNCP (`evals/proderj_docs_<data>.md`); só lê o banco.
 - `make operacao` — alertas de incidente por fonte, com fila persistente (sem digest de atas, ADR 0027).
 - `uv run python -m pncp_ti.operacao reenviar` — tenta somente notificações pendentes.
 - `make mcp` — servidor próprio stdio, SDK oficial, SQL fixo, papel `mcp_reader` só views.

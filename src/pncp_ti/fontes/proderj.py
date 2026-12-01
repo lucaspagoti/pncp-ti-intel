@@ -5,6 +5,10 @@ O PRODERJ não tem API. O site publica as licitações em seis listas (`homologa
 título traz o número do processo SEI. Esta carga lê as listas, casa o processo SEI com o das atas
 do SIGA e grava só o endereço (`proderj_links`). Vigência, órgão e itens continuam vindo do SIGA.
 
+Cada página de processo lista também os documentos da licitação (edital, TR, ETP, ata assinada
+etc.) como arquivos de `rj.gov.br/proderj/sites/default/files/` (R7.3, ADR 0049). A carga os lê
+e guarda só o endereço, o nome e o tipo; o arquivo não é baixado nem copiado.
+
 A troca é atômica, como nas outras fontes: uma falha deixa os links anteriores no ar.
 
     python -m pncp_ti.fontes.proderj             # lê o site e grava
@@ -18,9 +22,11 @@ import asyncio
 import html
 import json
 import re
-from collections.abc import Awaitable, Callable
+import unicodedata
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime
+from urllib.parse import unquote
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
@@ -45,6 +51,11 @@ LIMITE_BYTES = 8 * 1024 * 1024
 TENTATIVAS = 3
 TIMEOUT = 30.0
 PISO_RELATIVO = 0.5
+PAUSA = 0.7  # entre páginas de processo; o site é de um órgão público, sem pressa
+MAX_ARQUIVOS_POR_PROCESSO = 200
+PISO_PAGINAS = 0.5  # fração mínima de páginas de processo lidas; abaixo disso a carga falha
+RAIZ_ARQUIVOS = URL_BASE + "/proderj/sites/default/files/"
+EXTENSOES = frozenset({"pdf", "doc", "docx", "odt", "xls", "xlsx", "ods", "zip", "rar", "7z"})
 CHAVE_TRAVA = "carga:proderj"
 CLIENTE = "pncp-ti-intel/1.0"  # nome genérico, sem dados do dono
 
@@ -118,6 +129,86 @@ def consolidar(entradas: list[Entrada]) -> dict[str, Link]:
     return escolhidos
 
 
+@dataclass(frozen=True, slots=True)
+class Arquivo:
+    node_id: int
+    sequencia: int
+    tipo: str
+    ordem: int
+    titulo: str
+    url: str
+
+
+# Tipos que o cartão põe primeiro, na ordem: o resto é "Documento" (ordem 4).
+TIPOS = ("Termo de Referência", "Estudo Técnico Preliminar", "Edital", "Ata de Registro de Preços")
+_HREF = re.compile(r'href="([^"]+)"', re.I)
+# O tipo vem do começo do nome (depois de "SEI 123 " e de "ANEXO II "): "PLANILHAS ... DO TR" é
+# planilha, não o TR.
+_INICIO = re.compile(
+    r"^(?:(?:NOVO|NOVA|RETIFICAD[OA]|ATUALIZAD[OA]|REVISAD[OA]) )?"
+    r"(?:SEI(?: RJ)?(?: SEI)? )?(?:[0-9]+ )*(?:ANEXO [IVX]+[ -]+)?"
+)
+_ETP = re.compile(r"(ESTUDO TECNICO PRELIMINAR|ETP(?![A-Z]))")
+_TR = re.compile(r"(TERMO DE REFERENCIA|TR(?![A-Z]))")
+
+
+def chave_da_ata(texto: str | None) -> str | None:
+    """`0005/2025/403200-01`, `Ata nº 0005/2025/403200-01/2025` -> `5/2025/403200-01`.
+
+    Mesma regra de `ata_numero_chave()` (0015): casa a ata do SIGA com a do PNCP.
+    """
+    achado = re.search(r"([0-9]{1,6})/([0-9]{4})/([0-9]{6}-[0-9]{2})", texto or "")
+    if not achado or not achado.group(1).lstrip("0"):
+        return None
+    return f"{achado.group(1).lstrip('0')}/{achado.group(2)}/{achado.group(3)}"
+
+
+def _sem_acento(texto: str) -> str:
+    base = unicodedata.normalize("NFKD", texto)
+    return "".join(c for c in base if not unicodedata.combining(c)).upper()
+
+
+def classificar(nome: str) -> tuple[str, int]:
+    """(tipo, ordem) pelo nome do arquivo. Nome é texto de terceiro: só casa padrões fixos."""
+    n = _sem_acento(nome).replace("_", " ")
+    if n.startswith(
+        ("MINUTA", "TELA", "RECIBO", "PUBLICA", "MODELO", "SOLIC", "RESPOSTA", "EXTRATO")
+    ):
+        return "Documento", 4
+    inicio = n[_INICIO.match(n).end() :]
+    if _ETP.match(inicio):
+        return TIPOS[1], 1
+    if _TR.match(inicio):
+        return TIPOS[0], 0
+    if inicio.startswith("EDITAL"):
+        return TIPOS[2], 2
+    if n.startswith("ATA DE REGISTRO") or (
+        re.search(r"ATA DE (REGISTRO DE PRECOS|RP)", n) and "ASSINAD" in n
+    ):
+        return TIPOS[3], 3
+    return "Documento", 4
+
+
+def extrair_arquivos(pagina: str, node_id: int) -> list[Arquivo]:
+    """Documentos de uma página de processo: só links sob `RAIZ_ARQUIVOS`, sem repetir."""
+    vistos: dict[str, Arquivo] = {}
+    for bruto in _HREF.findall(pagina):
+        url = html.unescape(bruto)
+        if url.startswith("/proderj/"):
+            url = URL_BASE + url
+        if not url.startswith(RAIZ_ARQUIVOS) or url in vistos:
+            continue
+        nome = unquote(url.rsplit("/", 1)[-1])
+        base, _, extensao = nome.rpartition(".")
+        if not base or extensao.lower() not in EXTENSOES or ".." in url or "#" in url:
+            continue
+        tipo, ordem = classificar(nome)
+        vistos[url] = Arquivo(node_id, len(vistos) + 1, tipo, ordem, base.strip()[:300], url)
+        if len(vistos) >= MAX_ARQUIVOS_POR_PROCESSO:
+            break
+    return list(vistos.values())
+
+
 class _Transitorio(Exception):
     pass
 
@@ -167,6 +258,34 @@ async def ler_site(
     return entradas
 
 
+async def ler_arquivos(
+    client: httpx.AsyncClient,
+    links: Iterable[Link],
+    baixar: Callable[..., Awaitable[str]] = _baixar,
+    pausa: float = PAUSA,
+) -> dict[int, list[Arquivo]]:
+    """Lê a página de cada processo. Uma página que falha só fica sem documentos; falhar em mais
+    da metade (ou o site trocar de marcação e nenhuma página trazer arquivo) é erro da carga."""
+    por_node: dict[int, list[Arquivo]] = {}
+    links = list(links)
+    falhas = 0
+    for indice, link in enumerate(links):
+        if indice and pausa:
+            await asyncio.sleep(pausa)
+        try:
+            pagina = await baixar(client, link.url, {})
+        except ErroValidacao as exc:
+            falhas += 1
+            log.warning("proderj_pagina_falhou", node=link.node_id, tipo=exc.tipo)
+            continue
+        por_node[link.node_id] = extrair_arquivos(pagina, link.node_id)
+    if links and len(links) - falhas < PISO_PAGINAS * len(links):
+        raise ErroValidacao("rede", f"{falhas} de {len(links)} páginas de processo falharam")
+    if por_node and not any(por_node.values()):
+        raise ErroValidacao("contrato", "nenhuma página de processo trouxe documento")
+    return por_node
+
+
 def validar(entradas: list[Entrada]) -> dict[str, Link]:
     """Contrato mínimo do site: a lista de homologadas nunca fica vazia; sem isso, o HTML mudou."""
     if not any(e.lista == "homologadas" for e in entradas):
@@ -178,9 +297,19 @@ def validar(entradas: list[Entrada]) -> dict[str, Link]:
 
 
 async def publicar(
-    conn: psycopg.AsyncConnection, links: dict[str, Link], entradas: int, carga_id: UUID
+    conn: psycopg.AsyncConnection,
+    links: dict[str, Link],
+    entradas: int,
+    carga_id: UUID,
+    arquivos: dict[int, list[Arquivo]] | None = None,
 ) -> dict[str, int]:
-    contagens = {"entradas": entradas, "processos": len(links)}
+    arquivos = arquivos or {}
+    contagens = {
+        "entradas": entradas,
+        "processos": len(links),
+        "processos_com_documentos": sum(1 for v in arquivos.values() if v),
+        "documentos": sum(len(v) for v in arquivos.values()),
+    }
     async with conn.transaction():
         bloqueio = await (
             await conn.execute(
@@ -214,12 +343,25 @@ async def publicar(
                     for k in links.values()
                 ],
             )
+        validos = {k.node_id for k in links.values()}
+        async with conn.cursor() as cur:
+            await cur.executemany(
+                "INSERT INTO proderj_arquivos (carga_id, node_id, sequencia, tipo, ordem, titulo, "
+                "url) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                [
+                    (carga_id, a.node_id, a.sequencia, a.tipo, a.ordem, a.titulo, a.url)
+                    for node, lista in arquivos.items()
+                    if node in validos
+                    for a in lista
+                ],
+            )
         if ativa:
             await conn.execute(
                 "UPDATE cargas SET ativa = false, status = 'substituida' WHERE id = %s",
                 (ativa["id"],),
             )
             await conn.execute("DELETE FROM proderj_links WHERE carga_id = %s", (ativa["id"],))
+            await conn.execute("DELETE FROM proderj_arquivos WHERE carga_id = %s", (ativa["id"],))
         await conn.execute(
             "UPDATE cargas SET ativa = true, status = 'concluida', concluido_em = now(), "
             "contagens = %s WHERE id = %s",
@@ -233,7 +375,9 @@ async def carregar(conn: psycopg.AsyncConnection, client: httpx.AsyncClient) -> 
     carga_id = uuid4()
     try:
         entradas = await ler_site(client)
-        return await publicar(conn, validar(entradas), len(entradas), carga_id)
+        links = validar(entradas)
+        arquivos = await ler_arquivos(client, links.values())
+        return await publicar(conn, links, len(entradas), carga_id, arquivos)
     except Exception as exc:
         await _registrar_falha(conn, carga_id, exc, {}, fonte=FONTE)
         raise

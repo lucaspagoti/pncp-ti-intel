@@ -258,6 +258,17 @@ dele**; a ata o oferece a um clique.
 - **Aceite:** numa ata sem TR próprio, abrir em um clique um PDF só com o TR; relatório de cobertura em
   `evals/pncp_tr_<data>.md`. Busca no texto, OCR, RAR e D3/D4 ficam fora.
 
+**R7.3 — Documentos das atas do SIGA RJ (ADR 0049).** As atas do SIGA não têm número do PNCP, então a R7.1
+e a R7.2 não as alcançavam. As 25 vigentes são do PRODERJ, que publica TR, ETP, Edital e a ata assinada
+como arquivos próprios no site dele.
+- `fontes/proderj.py` passa a ler também a página de cada processo e guarda só endereço, nome e tipo dos
+  arquivos (`proderj_arquivos`, migração **0015**); o arquivo não é baixado. Tipo pelo começo do nome.
+- `v_ata_proderj_arquivos` e `v_ata_gemea_pncp` (a mesma ata no PNCP, por número da ata e CNPJ do Estado
+  do RJ) para o `web_reader`. A ata do SIGA ganha o cartão "Documentos da contratação" com os links do
+  site do órgão e o atalho "Mesma ata no PNCP" (o TR separado e a lista do PNCP ficam na página gêmea).
+- **Aceite:** TR e ETP em ≥ 90% e ≥ 80% das atas do SIGA; relatório em `evals/proderj_docs_<data>.md`.
+  Não resolve a duplicidade SIGA×PNCP na lista (decisão do Lucas) nem busca ata ausente da base.
+
 ## Backlog
 
 - [x] Normalização conservadora de unidades explícitas (licença/mês, usuário/ano, página

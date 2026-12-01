@@ -79,6 +79,9 @@ foi abandonado em 13/10/2026.
   `fontes/pncp_tr.py` baixa o arquivo, acha o Termo de Referência dentro dele (Anexo I) e guarda um PDF
   só com as páginas do TR em `data/tr/` (cache regenerável, fora do backup). O cartão da ata oferece
   esse PDF logo abaixo do título "Termo de Referência".
+- **R7.3 — Documentos das atas do SIGA RJ** (ADR 0049, migração **0015**): `fontes/proderj.py` lê também
+  a página de cada processo do PRODERJ e a ata do SIGA ganha o cartão com TR, ETP, Edital e a ata
+  assinada (links para o site do órgão) e o atalho "Mesma ata no PNCP".
 
 `make ingest FONTE=siga|proderj|arp|pncp_busca|pncp_arquivos|pncp_tr` roda uma carga manualmente e `make web` sobe a web local
 (`127.0.0.1:8000`; proxy autenticado em `deploy/caddy/`, publicado em `atas.myhomelablp.site` pelo Cloudflare Tunnel com Access, ADR 0024). O banco local está na migração 0013 depois do deploy da R7.1 (a 0014 entra com a R7.2).
