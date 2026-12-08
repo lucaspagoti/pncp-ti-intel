@@ -21,7 +21,7 @@ O redirecionador da porta 80 está desligado. O token do Access (`Cf-Access-Jwt-
 
 ```bash
 cp caddy.env.example caddy.env && chmod 600 caddy.env      # preencha usuário e hash
-docker run --rm -it caddy:2.8.4-alpine caddy hash-password  # pede a senha; cole o hash no caddy.env
+docker run --rm -it caddy:2.11.9-alpine caddy hash-password  # pede a senha; cole o hash no caddy.env
 docker compose -f deploy/caddy/compose.yml up -d
 ss -ltn | grep -E ':844[34] '                               # as duas portas só em 127.0.0.1
 ```
