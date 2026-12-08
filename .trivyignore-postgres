@@ -1,0 +1,12 @@
+# Exceções que valem só para a varredura da imagem do Postgres no CI (não para o uv.lock).
+
+# CVE-2026-107494 e CVE-2026-124709 (HIGH): OpenSSL 3.5.9-1~deb13u1 (openssl, libssl3t64,
+# openssl-provider-legacy), corrigidas em 3.5.10-1~deb13u1. Em 08/12/2026 o postgres:16 mais
+# novo ainda é o sha256:ce811508… já pinado no CI. As duas são negação de serviço no QUIC. O
+# Postgres não fala QUIC (TLS dele é sobre TCP, e nem está habilitado aqui) e só escuta em
+# 127.0.0.1 (ADR 0008/0012).
+# Revisitar: no primeiro digest de postgres:16 com openssl >= 3.5.10-1~deb13u1, re-pinar CI,
+# scripts/pg_descartavel.sh (e docker-compose.yml, com o Lucas) e remover as duas linhas.
+# Prazo: 28/12/2026, mesmo sem imagem nova (aí reavaliar com o Lucas).
+CVE-2026-107494
+CVE-2026-124709
