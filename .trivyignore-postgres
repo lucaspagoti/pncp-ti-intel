@@ -10,3 +10,12 @@
 # Prazo: 28/12/2026, mesmo sem imagem nova (aí reavaliar com o Lucas).
 CVE-2026-107494
 CVE-2026-124709
+
+# CVE-2026-136270 (HIGH): glibc 2.41-12+deb13u5 (libc-bin, libc6, libc-l10n, locales), corrigida
+# em 2.41-12+deb13u6. Escalada de privilégio em programas setuid (AT_SECURE) via OUTPUT_CHARSET.
+# Em 11/12/2026 o postgres:16 mais novo ainda é o sha256:ce811508… (deb13u5). Exige execução
+# local dentro do container; o Postgres só escuta em 127.0.0.1 (ADR 0008/0012) e ninguém entra
+# no container além do próprio homelab.
+# Revisitar junto com as do OpenSSL: no primeiro digest com glibc >= 2.41-12+deb13u6, re-pinar e
+# remover esta linha. Prazo: 28/12/2026.
+CVE-2026-136270
