@@ -10,3 +10,13 @@
 # Prazo: 28/12/2026, mesmo sem imagem nova (aí reavaliar com o Lucas).
 CVE-2026-107494
 CVE-2026-124709
+
+# CVE-2026-136270 (HIGH): glibc 2.41-12+deb13u5 (libc-bin, libc6, libc-l10n, locales), corrigida
+# em 2.41-12+deb13u6. Escalada de privilégio em programas setuid (AT_SECURE) via OUTPUT_CHARSET.
+# Em 11/12/2026 o postgres:16 mais novo ainda é o sha256:ce811508… (deb13u5). A falha exige
+# alguém já executando código dentro do container para escalar via setuid; o loopback (ADR
+# 0008/0012) não mitiga a escalada em si, só reduz a chance de alguém chegar a executar código
+# lá dentro. Não há correção a aplicar enquanto a imagem oficial não sair.
+# Revisitar junto com as do OpenSSL: no primeiro digest com glibc >= 2.41-12+deb13u6, re-pinar e
+# remover esta linha. Prazo: 28/12/2026.
+CVE-2026-136270
