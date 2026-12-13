@@ -107,7 +107,9 @@ def test_arquivo_grande_demais(monkeypatch):
 def test_pdf_de_saida_nao_leva_acoes_nem_anexos_nem_anotacoes():
     base = PdfReader(io.BytesIO(edital()))
     escritor = PdfWriter(clone_from=base)
-    escritor.add_js("app.alert('x')")
+    from pypdf.actions import JavaScript
+
+    escritor.add_open_action(JavaScript("app.alert('x')"))
     escritor.add_attachment("segredo.txt", b"dados")
     escritor.open_destination = None
     from pypdf.annotations import Link

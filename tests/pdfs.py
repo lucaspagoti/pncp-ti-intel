@@ -87,9 +87,9 @@ def edital(com_marcadores: bool = False) -> bytes:
         return dados
     leitor = PdfReader(io.BytesIO(dados))
     escritor = PdfWriter(clone_from=leitor)
-    escritor.add_outline_item("Edital", 0)
-    escritor.add_outline_item("Termo de Referência", 5)
-    escritor.add_outline_item("Minuta do Contrato", 9)
+    escritor.add_outline_item(title="Edital", page_number=0)
+    escritor.add_outline_item(title="Termo de Referência", page_number=5)
+    escritor.add_outline_item(title="Minuta do Contrato", page_number=9)
     saida = io.BytesIO()
     escritor.write(saida)
     return saida.getvalue()
