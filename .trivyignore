@@ -16,6 +16,8 @@ CVE-2026-32871
 CVE-2026-27124
 
 # --- Imagem oficial postgres:16 (não é código nosso) ---
+# 17/12/2026: re-pin do CI e do scripts/pg_descartavel.sh para sha256:a58e0deb… (postgres:16
+# mais novo; ver .trivyignore-postgres). Saiu a exceção do zstd (CVE-2026-124851).
 # 28/11/2026: re-pin do CI e do scripts/pg_descartavel.sh para sha256:ce811508… (postgres:16
 # mais novo). Ele já traz krb5 +deb13u2, zlib1g +deb13u1 e apt 3.0.4, então
 # saíram as entradas de apt (CVE-2026-109518) e zlib (CVE-2026-76844,
@@ -33,6 +35,12 @@ CVE-2026-27124
 # 02/11/2026: CVE-2026-111943 (crypto/x509) entrou; o digest mais novo de
 # postgres:16 (sha256:5db6dac2…) traz o mesmo gosu (Go 1.24.6), então re-pinar
 # ainda não corrige. 28/11/2026: o sha256:ce811508… também traz o gosu com Go 1.24.6.
+# 17/12/2026: o sha256:a58e0deb… ainda traz o gosu 1.20 com Go 1.24.6 e entraram mais cinco HIGH do
+# stdlib (corrigidas no Go 1.26.12/1.27.5): CVE-2026-97044 (conversão IDNA de hostname sem limite),
+# CVE-2026-97047 (trailers HTTP de backend), CVE-2026-97048 e CVE-2026-97049 (parse de
+# Content-Type/Content-Disposition) e CVE-2026-97053 (proxy HTTPS). Todas em net/http, mime e
+# idna; o gosu só faz setuid/setgid e exec, não abre conexão nem parseia HTTP. Mesma
+# justificativa e mesmo gatilho das anteriores.
 # Revisitar no próximo re-pin.
 CVE-2025-68121
 CVE-2025-61726
@@ -60,16 +68,11 @@ CVE-2026-78667
 CVE-2026-78669
 CVE-2026-97031
 CVE-2026-111943
-
-# CVE-2026-124851 (HIGH): zstd/libzstd1 1.5.7+dfsg-1, corrigida em +deb13u1, ainda sem imagem
-# postgres:16 que a traga. Vazamento de até 64 KiB de buffer interno quando o atacante envia
-# dados comprimidos em zstd e observa a saída descomprimida. Aqui nada descomprime zstd de
-# terceiros: o Postgres só escuta em 127.0.0.1 (ADR 0008/0012), não usamos wal_compression nem
-# compressão zstd no pg_dump (--format=custom usa gzip) e as fontes chegam como JSON/CSV.
-# Revisitar: no primeiro digest de postgres:16 com zstd >= 1.5.7+dfsg-1+deb13u1, re-pinar CI,
-# scripts/pg_descartavel.sh (e docker-compose.yml, com o Lucas) e remover a linha.
-# Prazo: 28/12/2026, mesmo sem imagem nova (aí reavaliar com o Lucas).
-CVE-2026-124851
+CVE-2026-97044
+CVE-2026-97047
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97053
 
 # /etc/ssl/private/ssl-cert-snakeoil.key — chave placeholder padrão do pacote
 # Debian `ssl-cert`, presente em toda imagem Debian/Postgres oficial. Não é

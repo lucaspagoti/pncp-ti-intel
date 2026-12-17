@@ -1,22 +1,16 @@
 # Exceções que valem só para a varredura da imagem do Postgres no CI (não para o uv.lock).
 
-# CVE-2026-107494 e CVE-2026-124709 (HIGH): OpenSSL 3.5.9-1~deb13u1 (openssl, libssl3t64,
-# openssl-provider-legacy), corrigidas em 3.5.10-1~deb13u1. Em 08/12/2026 o postgres:16 mais
-# novo ainda é o sha256:ce811508… já pinado no CI. As duas são negação de serviço no QUIC. O
-# Postgres não fala QUIC (TLS dele é sobre TCP, e nem está habilitado aqui) e só escuta em
-# 127.0.0.1 (ADR 0008/0012).
-# Revisitar: no primeiro digest de postgres:16 com openssl >= 3.5.10-1~deb13u1, re-pinar CI,
-# scripts/pg_descartavel.sh (e docker-compose.yml, com o Lucas) e remover as duas linhas.
-# Prazo: 28/12/2026, mesmo sem imagem nova (aí reavaliar com o Lucas).
-CVE-2026-107494
-CVE-2026-124709
+# 17/12/2026: re-pin para postgres:16 sha256:a58e0deb…, que já traz OpenSSL 3.5.10-1~deb13u1,
+# glibc 2.41-12+deb13u6 e zstd 1.5.7+dfsg-1+deb13u1. Saíram as exceções vencendo em 28/12:
+# CVE-2026-107494 e CVE-2026-124709 (OpenSSL/QUIC), CVE-2026-136270 (glibc) e, no .trivyignore,
+# CVE-2026-124851 (zstd).
 
-# CVE-2026-136270 (HIGH): glibc 2.41-12+deb13u5 (libc-bin, libc6, libc-l10n, locales), corrigida
-# em 2.41-12+deb13u6. Escalada de privilégio em programas setuid (AT_SECURE) via OUTPUT_CHARSET.
-# Em 11/12/2026 o postgres:16 mais novo ainda é o sha256:ce811508… (deb13u5). A falha exige
-# alguém já executando código dentro do container para escalar via setuid; o loopback (ADR
-# 0008/0012) não mitiga a escalada em si, só reduz a chance de alguém chegar a executar código
-# lá dentro. Não há correção a aplicar enquanto a imagem oficial não sair.
-# Revisitar junto com as do OpenSSL: no primeiro digest com glibc >= 2.41-12+deb13u6, re-pinar e
-# remover esta linha. Prazo: 28/12/2026.
-CVE-2026-136270
+# CVE-2026-150246 (HIGH): shadow-utils 1:4.17.4-2 (pacotes passwd e login.defs), corrigida em
+# 1:4.17.5-0+deb13u1, que o sha256:a58e0deb… (postgres:16 mais novo em 17/12/2026) ainda não traz.
+# Escalada local de privilégio via AccountsService + shadow-utils: exige o daemon AccountsService
+# (não existe na imagem) e alguém já executando código dentro do container. O Postgres só escuta
+# em 127.0.0.1 (ADR 0008/0012) e o container não roda serviço de contas nem login interativo.
+# Revisitar: no primeiro digest de postgres:16 com passwd >= 1:4.17.5-0+deb13u1, re-pinar CI e
+# scripts/pg_descartavel.sh e remover a linha. Prazo: 31/01/2027, mesmo sem imagem nova (aí
+# reavaliar com o Lucas).
+CVE-2026-150246

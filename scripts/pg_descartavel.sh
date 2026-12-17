@@ -9,7 +9,7 @@
 set -euo pipefail
 
 # Mesmo digest pinado em docker-compose.yml e no CI (ADR 0010); atualizar os três juntos.
-IMAGEM=postgres@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+IMAGEM=postgres@sha256:a58e0deb74f7f4e9241cabc21dc18b9ba9d1e6d311fe099edbfd52fc8692c811
 
 uso() { echo 'uso: pg_descartavel.sh up NOME ARQUIVO_ENV | down NOME' >&2; exit 64; }
 (( $# >= 2 )) || uso
