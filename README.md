@@ -84,7 +84,7 @@ foi abandonado em 13/10/2026.
   assinada (links para o site do órgão) e o atalho "Mesma ata no PNCP".
 
 `make ingest FONTE=siga|proderj|arp|pncp_busca|pncp_arquivos|pncp_tr` roda uma carga manualmente e `make web` sobe a web local
-(`127.0.0.1:8000`; proxy autenticado em `deploy/caddy/`, publicado em `atas.myhomelablp.site` pelo Cloudflare Tunnel com Access, ADR 0024). O banco local está na migração 0013 depois do deploy da R7.1 (a 0014 entra com a R7.2).
+(`127.0.0.1:8000`; proxy autenticado em `deploy/caddy/`, publicado em `atas.myhomelablp.site` pelo Cloudflare Tunnel com Access, ADR 0024). O banco local está na migração 0015, depois do deploy da R7.3.
 
 ## Como rodar
 

@@ -1,5 +1,5 @@
 [Unit]
-Description=Carga diária pncp-ti-intel (SIGA RJ, Compras ARP e busca PNCP)
+Description=Carga diária pncp-ti-intel (SIGA RJ, PRODERJ, Compras ARP, busca PNCP, arquivos e TR do PNCP)
 After=network-online.target
 Wants=network-online.target
 OnFailure=pncp-ti-falha@%n.service
